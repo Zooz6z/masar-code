@@ -4,6 +4,22 @@ import 'package:http/http.dart' as http;
 
 import '../models/track_models.dart';
 
+enum ModelProbeStatus { working, failed, untested }
+
+class VerifiedModelInfo {
+  final String id;
+  final ModelProbeStatus status;
+  final int latencyMs;
+  final String note;
+
+  const VerifiedModelInfo({
+    required this.id,
+    required this.status,
+    this.latencyMs = 0,
+    this.note = '',
+  });
+}
+
 class ModelTestResult {
   final bool success;
   final String message;
@@ -70,6 +86,80 @@ class AiMentorService {
         ..sort();
       return ids;
     }
+  }
+
+  /// Fetches all models from the provider AND probes top candidates against
+  /// the user's real API key so working models are clearly marked at the top!
+  Future<List<VerifiedModelInfo>> fetchAndVerifyModels(
+    AiProviderSettings settings,
+  ) async {
+    final allIds = await fetchAvailableModels(settings);
+    if (allIds.isEmpty) return const [];
+
+    final preferred = settings.providerType == 'gemini'
+        ? const [
+            'gemini-3.5-flash-lite',
+            'gemini-3.6-flash',
+            'gemini-3.8-flash',
+            'gemini-3-flash-preview',
+            'gemini-2.5-flash-lite',
+            'gemini-2.5-flash',
+          ]
+        : const [
+            'gpt-4o-mini',
+            'gpt-4.1-mini',
+            'llama-3.3-70b-versatile',
+            'deepseek-chat',
+          ];
+
+    final toProbe = <String>[];
+    for (final p in preferred) {
+      if (allIds.contains(p)) toProbe.add(p);
+      if (toProbe.length >= 5) break;
+    }
+    if (toProbe.isEmpty) {
+      toProbe.addAll(allIds.take(4));
+    }
+
+    final probeResults = await Future.wait(
+      toProbe.map((modelId) async {
+        final res = await testConnection(
+          AiProviderSettings(
+            providerType: settings.providerType,
+            apiKey: settings.apiKey,
+            baseUrl: settings.baseUrl,
+            model: modelId,
+          ),
+        );
+        return VerifiedModelInfo(
+          id: modelId,
+          status:
+              res.success ? ModelProbeStatus.working : ModelProbeStatus.failed,
+          latencyMs: res.latencyMs,
+          note: res.success ? 'شغال مع مفتاحك' : 'غير متاح على مفتاحك',
+        );
+      }),
+    );
+
+    final byId = {for (final p in probeResults) p.id: p};
+    final working = probeResults
+        .where((p) => p.status == ModelProbeStatus.working)
+        .toList()
+      ..sort((a, b) => a.latencyMs.compareTo(b.latencyMs));
+    final failed = probeResults
+        .where((p) => p.status == ModelProbeStatus.failed)
+        .toList();
+    final untested = allIds
+        .where((id) => !byId.containsKey(id))
+        .map(
+          (id) => VerifiedModelInfo(
+            id: id,
+            status: ModelProbeStatus.untested,
+          ),
+        )
+        .toList();
+
+    return [...working, ...untested, ...failed];
   }
 
   /// Sends a live test prompt to verify API key, Base URL, and Model Name.

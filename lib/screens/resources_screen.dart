@@ -4,8 +4,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../models/track_models.dart';
 import '../services/haptics_service.dart';
+import '../services/youtube_engine_service.dart';
 import '../theme/app_theme.dart';
-import 'in_app_player_screen.dart';
+import 'native_video_player_screen.dart';
 
 class ResourcesScreen extends StatefulWidget {
   final ScrollController? scrollController;
@@ -30,18 +31,65 @@ class ResourcesScreen extends StatefulWidget {
 }
 
 class _ResourcesScreenState extends State<ResourcesScreen> {
-  String _filterTrackId = 'active';
-  String _query = '';
+  final TextEditingController _searchCtrl = TextEditingController();
+  final YoutubeEngineService _yt = YoutubeEngineService.instance;
 
-  void _openInAppVideo(String title, String url, Color accent) {
+  List<YtVideoItem> _ytResults = const [];
+  bool _searchingYt = false;
+  String _lastQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDefaultVideosForTrack(widget.activeTrack);
+  }
+
+  @override
+  void didUpdateWidget(covariant ResourcesScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.activeTrack.id != widget.activeTrack.id &&
+        _searchCtrl.text.trim().isEmpty) {
+      _loadDefaultVideosForTrack(widget.activeTrack);
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadDefaultVideosForTrack(LearningTrack track) async {
+    final q = '${track.shortName} كورس شرح عربي';
+    await _runYtSearch(q);
+  }
+
+  Future<void> _runYtSearch(String query) async {
+    final q = query.trim();
+    if (q.isEmpty) return;
+    setState(() {
+      _searchingYt = true;
+      _lastQuery = q;
+    });
+    final items = await _yt.searchVideos(q, limit: 16);
+    if (!mounted) return;
+    setState(() {
+      _ytResults = items;
+      _searchingYt = false;
+    });
+  }
+
+  void _openVideo(YtVideoItem video) {
     Haptics.light();
     Navigator.of(context).push(
       CupertinoPageRoute<void>(
-        builder: (_) => InAppPlayerScreen(
-          title: title,
-          url: url,
-          accent: accent,
+        builder: (_) => NativeVideoPlayerScreen(
+          title: video.title,
+          urlOrQuery: video.videoId,
+          accent: widget.activeTrack.accentColor,
           isDark: Theme.of(context).brightness == Brightness.dark,
+          initialVideo: video,
+          initialQueue: _ytResults,
         ),
       ),
     );
@@ -55,278 +103,267 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
     }
   }
 
-  Future<void> _showAddDialog(BuildContext context) async {
-    final titleCtrl = TextEditingController();
-    final authorCtrl = TextEditingController();
-    final urlCtrl = TextEditingController();
-    String type = 'youtube';
-
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => AlertDialog(
-          title: Text('إضافة قناة أو بلايليست لـ ${widget.activeTrack.name}'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: titleCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'اسم القناة أو البلايليست',
-                    hintText: 'مثال: بلايليست C++ من الصفر',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: authorCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'اسم المحاضر / القناة',
-                    hintText: 'مثال: عادل نسيم / الزيرو',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: urlCtrl,
-                  textDirection: TextDirection.ltr,
-                  decoration: const InputDecoration(
-                    labelText: 'رابط يوتيوب أو شيت',
-                    hintText: 'https://youtube.com/...',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SegmentedButton<String>(
-                  segments: const [
-                    ButtonSegment(value: 'youtube', label: Text('يوتيوب')),
-                    ButtonSegment(value: 'sheet', label: Text('شيت')),
-                    ButtonSegment(value: 'article', label: Text('مرجع')),
-                  ],
-                  selected: {type},
-                  onSelectionChanged: (s) => setModalState(() => type = s.first),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('إلغاء'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (titleCtrl.text.trim().isEmpty ||
-                    urlCtrl.text.trim().isEmpty) {
-                  return;
-                }
-                widget.onAddResource(
-                  TrackResource(
-                    id: 'custom_${DateTime.now().millisecondsSinceEpoch}',
-                    title: titleCtrl.text.trim(),
-                    author: authorCtrl.text.trim().isEmpty
-                        ? 'مصدر مخصص'
-                        : authorCtrl.text.trim(),
-                    duration: 'مضاف بواسطتك',
-                    url: urlCtrl.text.trim(),
-                    type: type,
-                    isCustom: true,
-                  ),
-                );
-                Navigator.pop(ctx);
-              },
-              child: const Text('حفظ'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = widget.activeTrack.accentColor;
 
-    final List<({TrackResource res, String trackName, Color color})> entries = [];
-    if (_filterTrackId == 'active') {
-      for (final r in widget.customResources) {
-        entries.add((res: r, trackName: widget.activeTrack.shortName, color: accent));
-      }
-      for (final r in widget.activeTrack.resources) {
-        entries.add((res: r, trackName: widget.activeTrack.shortName, color: accent));
-      }
-    } else {
-      for (final t in widget.tracks) {
-        for (final r in t.resources) {
-          entries.add((res: r, trackName: t.shortName, color: t.accentColor));
-        }
-      }
-    }
+    final quickTopics = [
+      'عادل نسيم C++',
+      'ICPC Assiut Newcomers',
+      'كورس Python الزيرو',
+      'كورس Flutter بالعربي',
+      'Dynamic Programming Arabic',
+      'SQL كورس كامل',
+    ];
 
-    final filtered = _query.trim().isEmpty
-        ? entries
-        : entries
-            .where((e) =>
-                e.res.title.toLowerCase().contains(_query.toLowerCase()) ||
-                e.res.author.toLowerCase().contains(_query.toLowerCase()) ||
-                e.trackName.toLowerCase().contains(_query.toLowerCase()))
-            .toList();
-
-    return ListView(
-      controller: widget.scrollController,
-      physics: AppTheme.smoothPhysics,
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.fromLTRB(16, 114, 16, 118),
-      children: [
-        CleanCard(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            children: [
-              Row(
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      behavior: HitTestBehavior.translucent,
+      child: CustomScrollView(
+        controller: widget.scrollController,
+        physics: AppTheme.smoothPhysics,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        cacheExtent: 600,
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 118, 16, 12),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: TextField(
-                      onChanged: (v) => setState(() => _query = v),
-                      decoration: InputDecoration(
-                        hintText: 'ابحث عن قناة، بلايليست، أو شيت...',
-                        prefixIcon: const Icon(CupertinoIcons.search, size: 18),
-                        filled: true,
-                        fillColor: Theme.of(context)
-                            .dividerColor
-                            .withValues(alpha: 0.25),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide.none,
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 10),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  FilledButton(
-                    onPressed: () => _showAddDialog(context),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: accent,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 13),
-                    ),
-                    child: const Icon(CupertinoIcons.add, color: Colors.white),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: SegmentedButton<String>(
-                      segments: [
-                        ButtonSegment(
-                          value: 'active',
-                          label: Text(widget.activeTrack.shortName),
-                        ),
-                        const ButtonSegment(
-                          value: 'all',
-                          label: Text('كل المسارات'),
-                        ),
-                      ],
-                      selected: {_filterTrackId},
-                      onSelectionChanged: (s) =>
-                          setState(() => _filterTrackId = s.first),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-        for (final entry in filtered)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: CleanCard(
-              padding: const EdgeInsets.all(14),
-              onTap: () => entry.res.type == 'youtube' ? _openInAppVideo(entry.res.title, entry.res.url, entry.color) : _openUrl(entry.res.url),
-              child: Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: entry.color.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(
-                      entry.res.type == 'youtube'
-                          ? CupertinoIcons.play_rectangle_fill
-                          : entry.res.type == 'sheet'
-                              ? CupertinoIcons.doc_text_fill
-                              : CupertinoIcons.book_fill,
-                      color: entry.color,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
+                  CleanCard(
+                    padding: const EdgeInsets.all(14),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          entry.res.title,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 14,
+                        const Text(
+                          'ابحث وشاهد من YouTube مباشرة',
+                          style: TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 10),
                         Row(
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 7, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: entry.color.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                entry.trackName,
-                                style: TextStyle(
-                                  color: entry.color,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
+                            Expanded(
+                              child: TextField(
+                                controller: _searchCtrl,
+                                textInputAction: TextInputAction.search,
+                                onSubmitted: _runYtSearch,
+                                decoration: InputDecoration(
+                                  hintText: 'ابحث عن أي كورس أو درس برمجي...',
+                                  prefixIcon: const Icon(
+                                    CupertinoIcons.search,
+                                    size: 18,
+                                  ),
+                                  isDense: true,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
                                 ),
                               ),
                             ),
                             const SizedBox(width: 8),
-                            Flexible(
-                              child: Text(
-                                '${entry.res.author}${entry.res.duration.isNotEmpty ? ' • ${entry.res.duration}' : ''}',
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Theme.of(context)
-                                      .textTheme
-                                      .bodySmall
-                                      ?.color
-                                      ?.withValues(alpha: 0.72),
-                                ),
+                            FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: accent,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 13),
                               ),
+                              onPressed: () {
+                                Haptics.tap();
+                                FocusScope.of(context).unfocus();
+                                _runYtSearch(_searchCtrl.text);
+                              },
+                              child: const Text('بحث'),
                             ),
                           ],
+                        ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          height: 34,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            physics: const BouncingScrollPhysics(),
+                            itemCount: quickTopics.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(width: 8),
+                            itemBuilder: (_, idx) => ActionChip(
+                              label: Text(
+                                quickTopics[idx],
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              onPressed: () {
+                                Haptics.tap();
+                                _searchCtrl.text = quickTopics[idx];
+                                _runYtSearch(quickTopics[idx]);
+                              },
+                            ),
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  if (entry.res.isCustom)
-                    IconButton(
-                      icon: const Icon(CupertinoIcons.trash, size: 18),
-                      onPressed: () => widget.onRemoveResource(entry.res.id),
-                    ),
-                  Icon(CupertinoIcons.arrow_up_left_square,
-                      color: entry.color, size: 19),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _lastQuery.isEmpty
+                              ? 'فيديوهات مقترحة'
+                              : 'نتائج: $_lastQuery',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      if (_searchingYt)
+                        SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: accent,
+                          ),
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),
           ),
-      ],
+
+          if (!_searchingYt && _ytResults.isEmpty)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 128),
+              sliver: SliverToBoxAdapter(
+                child: CleanCard(
+                  child: Column(
+                    children: [
+                      Icon(CupertinoIcons.play_rectangle,
+                          size: 36, color: accent),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'جرب البحث عن أي درس برمجي بالأعلى',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: () =>
+                            _openUrl('https://www.youtube.com'),
+                        icon: const Icon(CupertinoIcons.globe, size: 16),
+                        label: const Text('فتح يوتيوب خارجياً'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 128),
+              sliver: SliverList.builder(
+                itemCount: _ytResults.length,
+                itemBuilder: (_, idx) {
+                  final v = _ytResults[idx];
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: CleanCard(
+                      padding: const EdgeInsets.all(10),
+                      onTap: () => _openVideo(v),
+                      child: Row(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: SizedBox(
+                              width: 126,
+                              height: 74,
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  Image.network(
+                                    v.thumbnailUrl,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => Container(
+                                      color: Colors.black26,
+                                      child: const Icon(
+                                        CupertinoIcons.play_fill,
+                                        color: Colors.white54,
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    bottom: 4,
+                                    left: 4,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color:
+                                            Colors.black.withValues(alpha: 0.78),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        v.durationLabel,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  v.title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.35,
+                                  ),
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  v.author,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color:
+                                        isDark ? Colors.white60 : Colors.black54,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

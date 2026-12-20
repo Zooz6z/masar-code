@@ -8,6 +8,7 @@ import '../theme/app_theme.dart';
 import '../widgets/generative_ai_view.dart';
 
 class AiMentorScreen extends StatefulWidget {
+  final ScrollController? scrollController;
   final LearningTrack activeTrack;
   final AiProviderSettings aiSettings;
   final TrackLesson? focusedLesson;
@@ -15,6 +16,7 @@ class AiMentorScreen extends StatefulWidget {
 
   const AiMentorScreen({
     super.key,
+    this.scrollController,
     required this.activeTrack,
     required this.aiSettings,
     required this.focusedLesson,
@@ -28,7 +30,8 @@ class AiMentorScreen extends StatefulWidget {
 class _AiMentorScreenState extends State<AiMentorScreen> {
   final AiMentorService _aiService = AiMentorService();
   final TextEditingController _inputCtrl = TextEditingController();
-  final ScrollController _scrollCtrl = ScrollController();
+  late final ScrollController _scrollCtrl =
+      widget.scrollController ?? ScrollController();
   final List<ChatMessage> _messages = [];
   bool _sending = false;
 
@@ -51,7 +54,7 @@ class _AiMentorScreenState extends State<AiMentorScreen> {
   @override
   void dispose() {
     _inputCtrl.dispose();
-    _scrollCtrl.dispose();
+    if (widget.scrollController == null) _scrollCtrl.dispose();
     super.dispose();
   }
 

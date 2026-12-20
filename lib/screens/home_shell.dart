@@ -101,60 +101,6 @@ class _HomeShellState extends State<HomeShell> {
     });
   }
 
-  Widget _buildActivePage() => switch (_selectedTab) {
-        0 => TracksHubScreen(
-            key: const ValueKey('tab_tracks'),
-            scrollController: _scrollControllers[0],
-            tracks: widget.tracks,
-            myTrackIds: widget.myTrackIds,
-            activeTrack: widget.activeTrack,
-            completedLessons: widget.completedLessons,
-            streak: widget.streak,
-            examMode: widget.notifSettings.examMode,
-            isDark: widget.isDark,
-            customResourcesByTrack: widget.customResourcesByTrack,
-            syncedTopicsByTrack: widget.syncedTopicsByTrack,
-            upcomingContests: widget.upcomingContests,
-            liveCatalog: widget.liveCatalog,
-            onSelectTrack: widget.onSelectTrack,
-            onToggleMyTrack: widget.onToggleMyTrack,
-            onAddLiveRoadmap: widget.onAddLiveRoadmap,
-            onToggleLesson: widget.onToggleLesson,
-            onAskAiAboutLesson: _openLessonInAi,
-          ),
-        1 => ResourcesScreen(
-            key: const ValueKey('tab_resources'),
-            scrollController: _scrollControllers[1],
-            tracks: widget.tracks,
-            activeTrack: widget.activeTrack,
-            customResources:
-                widget.customResourcesByTrack[widget.activeTrack.id] ??
-                    const [],
-            onAddResource: widget.onAddResource,
-            onRemoveResource: widget.onRemoveResource,
-          ),
-        2 => AiMentorScreen(
-            key: const ValueKey('tab_ai'),
-            activeTrack: widget.activeTrack,
-            aiSettings: widget.aiSettings,
-            focusedLesson: _focusedLessonForAi,
-            onClearFocusedLesson: () =>
-                setState(() => _focusedLessonForAi = null),
-          ),
-        _ => SettingsScreen(
-            key: const ValueKey('tab_settings'),
-            scrollController: _scrollControllers[3],
-            activeTrack: widget.activeTrack,
-            completedLessons: widget.completedLessons,
-            isDark: widget.isDark,
-            aiSettings: widget.aiSettings,
-            notifSettings: widget.notifSettings,
-            onToggleDarkMode: widget.onToggleDarkMode,
-            onUpdateAiSettings: widget.onUpdateAiSettings,
-            onUpdateNotifSettings: widget.onUpdateNotifSettings,
-          ),
-      };
-
   @override
   Widget build(BuildContext context) {
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 40;
@@ -229,15 +175,58 @@ class _HomeShellState extends State<HomeShell> {
                 ),
               ],
             ),
-      body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 220),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeInCubic,
-        transitionBuilder: (child, anim) => FadeTransition(
-          opacity: anim,
-          child: child,
-        ),
-        child: _buildActivePage(),
+      body: IndexedStack(
+        index: _selectedTab,
+        children: [
+          TracksHubScreen(
+            scrollController: _scrollControllers[0],
+            tracks: widget.tracks,
+            myTrackIds: widget.myTrackIds,
+            activeTrack: widget.activeTrack,
+            completedLessons: widget.completedLessons,
+            streak: widget.streak,
+            examMode: widget.notifSettings.examMode,
+            isDark: widget.isDark,
+            customResourcesByTrack: widget.customResourcesByTrack,
+            syncedTopicsByTrack: widget.syncedTopicsByTrack,
+            upcomingContests: widget.upcomingContests,
+            liveCatalog: widget.liveCatalog,
+            onSelectTrack: widget.onSelectTrack,
+            onToggleMyTrack: widget.onToggleMyTrack,
+            onAddLiveRoadmap: widget.onAddLiveRoadmap,
+            onToggleLesson: widget.onToggleLesson,
+            onAskAiAboutLesson: _openLessonInAi,
+          ),
+          ResourcesScreen(
+            scrollController: _scrollControllers[1],
+            tracks: widget.tracks,
+            activeTrack: widget.activeTrack,
+            customResources:
+                widget.customResourcesByTrack[widget.activeTrack.id] ??
+                    const [],
+            onAddResource: widget.onAddResource,
+            onRemoveResource: widget.onRemoveResource,
+          ),
+          AiMentorScreen(
+            scrollController: _scrollControllers[2],
+            activeTrack: widget.activeTrack,
+            aiSettings: widget.aiSettings,
+            focusedLesson: _focusedLessonForAi,
+            onClearFocusedLesson: () =>
+                setState(() => _focusedLessonForAi = null),
+          ),
+          SettingsScreen(
+            scrollController: _scrollControllers[3],
+            activeTrack: widget.activeTrack,
+            completedLessons: widget.completedLessons,
+            isDark: widget.isDark,
+            aiSettings: widget.aiSettings,
+            notifSettings: widget.notifSettings,
+            onToggleDarkMode: widget.onToggleDarkMode,
+            onUpdateAiSettings: widget.onUpdateAiSettings,
+            onUpdateNotifSettings: widget.onUpdateNotifSettings,
+          ),
+        ],
       ),
     );
   }

@@ -7,7 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/track_models.dart';
 import '../services/haptics_service.dart';
 import '../theme/app_theme.dart';
-import 'in_app_player_screen.dart';
+import 'native_video_player_screen.dart';
 
 class TrackDetailScreen extends StatefulWidget {
   final LearningTrack track;
@@ -53,9 +53,9 @@ class _TrackDetailScreenState extends State<TrackDetailScreen> {
     Haptics.light();
     Navigator.of(context).push(
       CupertinoPageRoute<void>(
-        builder: (_) => InAppPlayerScreen(
+        builder: (_) => NativeVideoPlayerScreen(
           title: title,
-          url: url,
+          urlOrQuery: url,
           accent: widget.track.accentColor,
           isDark: Theme.of(context).brightness == Brightness.dark,
         ),

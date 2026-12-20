@@ -45,7 +45,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   bool _fetchingModels = false;
   bool _testingModel = false;
-  List<String> _fetchedModels = const [];
+  List<VerifiedModelInfo> _fetchedModels = const [];
   ModelTestResult? _lastTest;
 
   @override
@@ -101,7 +101,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
     try {
       final models =
-          await _aiService.fetchAvailableModels(_currentDraftSettings());
+          await _aiService.fetchAndVerifyModels(_currentDraftSettings());
       if (!mounted) return;
       setState(() {
         _fetchedModels = models;
@@ -129,10 +129,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  void _showModelPickerSheet(List<String> models) {
+  void _showModelPickerSheet(List<VerifiedModelInfo> models) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = widget.activeTrack.accentColor;
     String search = '';
+    final localModels = List<VerifiedModelInfo>.from(models);
+    final workingCount =
+        localModels.where((m) => m.status == ModelProbeStatus.working).length;
 
     showModalBottomSheet<void>(
       context: context,
@@ -144,18 +147,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) {
           final visible = search.trim().isEmpty
-              ? models
-              : models
+              ? localModels
+              : localModels
                   .where(
-                    (m) => m.toLowerCase().contains(search.toLowerCase()),
+                    (m) => m.id.toLowerCase().contains(search.toLowerCase()),
                   )
                   .toList();
 
           return DraggableScrollableSheet(
             expand: false,
-            initialChildSize: 0.72,
+            initialChildSize: 0.78,
             minChildSize: 0.45,
-            maxChildSize: 0.92,
+            maxChildSize: 0.94,
             builder: (_, scrollCtrl) => Column(
               children: [
                 const SizedBox(height: 10),
@@ -173,10 +176,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'اختر الموديل المتاح (${models.length})',
+                        workingCount > 0
+                            ? 'الموديلات المتوافقة مع مفتاحك ($workingCount شغال الآن)'
+                            : 'الموديلات المتاحة (${localModels.length})',
                         style: const TextStyle(
-                          fontSize: 16.5,
+                          fontSize: 16,
                           fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'الموديلات المعلّمة بالأخضر تم اختبارها فعلياً وشغالة على مفتاح الـ API بتاعك.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: isDark ? Colors.white60 : Colors.black54,
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -202,32 +215,90 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
                     itemCount: visible.length,
                     itemBuilder: (_, idx) {
-                      final m = visible[idx];
-                      final isSelected = m == _modelCtrl.text.trim();
+                      final item = visible[idx];
+                      final isSelected = item.id == _modelCtrl.text.trim();
+                      final isWorking =
+                          item.status == ModelProbeStatus.working;
+                      final isFailed = item.status == ModelProbeStatus.failed;
                       return ListTile(
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
                         leading: Icon(
-                          isSelected
+                          isWorking
                               ? CupertinoIcons.check_mark_circled_solid
-                              : CupertinoIcons.sparkles,
-                          color: isSelected ? accent : null,
+                              : (isFailed
+                                  ? CupertinoIcons.xmark_circle_fill
+                                  : CupertinoIcons.sparkles),
+                          color: isWorking
+                              ? const Color(0xFF10B981)
+                              : (isFailed
+                                  ? const Color(0xFFEF4444)
+                                  : (isSelected ? accent : null)),
                           size: 20,
                         ),
                         title: Text(
-                          m,
+                          item.id,
                           textDirection: TextDirection.ltr,
                           style: TextStyle(
                             fontFamily: 'monospace',
-                            fontSize: 13.5,
+                            fontSize: 13,
                             fontWeight:
-                                isSelected ? FontWeight.w800 : FontWeight.w600,
+                                isWorking || isSelected
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
                           ),
                         ),
+                        subtitle: isWorking
+                            ? Text(
+                                '✓ شغال مع مفتاحك • ${item.latencyMs}ms',
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF10B981),
+                                ),
+                              )
+                            : (isFailed
+                                ? const Text(
+                                    'غير متاح أو تجاوز الحد على مفتاحك',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: Color(0xFFEF4444),
+                                    ),
+                                  )
+                                : null),
+                        trailing: item.status == ModelProbeStatus.untested
+                            ? TextButton(
+                                onPressed: () async {
+                                  Haptics.tap();
+                                  final r = await _aiService.testConnection(
+                                    AiProviderSettings(
+                                      providerType: _providerType,
+                                      apiKey: _apiKeyCtrl.text.trim(),
+                                      baseUrl: _baseUrlCtrl.text.trim(),
+                                      model: item.id,
+                                    ),
+                                  );
+                                  final origIdx = localModels
+                                      .indexWhere((e) => e.id == item.id);
+                                  if (origIdx != -1) {
+                                    setSheetState(() {
+                                      localModels[origIdx] = VerifiedModelInfo(
+                                        id: item.id,
+                                        status: r.success
+                                            ? ModelProbeStatus.working
+                                            : ModelProbeStatus.failed,
+                                        latencyMs: r.latencyMs,
+                                      );
+                                    });
+                                  }
+                                },
+                                child: const Text('فحص'),
+                              )
+                            : null,
                         onTap: () {
                           Haptics.medium();
-                          setState(() => _modelCtrl.text = m);
+                          setState(() => _modelCtrl.text = item.id);
                           widget.onUpdateAiSettings(_currentDraftSettings());
                           Navigator.of(ctx).pop();
                         },
@@ -696,7 +767,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                           ),
                           Text(
-                            'مسار كود • الإصدار v3.3.0',
+                            'مسار كود • الإصدار v3.4.0',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,

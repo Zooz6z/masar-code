@@ -33,12 +33,6 @@ class AppTheme {
       scaffoldBackgroundColor: Colors.transparent,
       cardColor: isDark ? darkSurface : lightSurface,
       dividerColor: isDark ? darkBorder : lightBorder,
-      pageTransitionsTheme: const PageTransitionsTheme(
-        builders: {
-          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-        },
-      ),
       textTheme: ThemeData(brightness: brightness).textTheme.apply(
             bodyColor:
                 isDark ? const Color(0xFFF1F5F9) : const Color(0xFF0F172A),

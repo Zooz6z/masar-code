@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
 class YtVideoItem {
@@ -28,20 +31,33 @@ class YtVideoItem {
   }
 }
 
-class YtResolvedStream {
-  final String? directUrl;
-  final String qualityLabel;
-  final String videoId;
+class YtQualityOption {
+  final String label;
+  final int height;
+  final String url;
+  final Map<String, String> headers;
 
-  const YtResolvedStream({
-    required this.directUrl,
-    required this.qualityLabel,
-    required this.videoId,
+  const YtQualityOption({
+    required this.label,
+    required this.height,
+    required this.url,
+    this.headers = const {},
   });
 }
 
-/// Live paginated YouTube search session supporting unlimited infinite scroll
-/// via youtube_explode_dart's VideoSearchList.nextPage().
+class YtResolvedStreams {
+  final String videoId;
+  final List<YtQualityOption> qualities;
+
+  const YtResolvedStreams({
+    required this.videoId,
+    required this.qualities,
+  });
+
+  bool get isEmpty => qualities.isEmpty;
+}
+
+/// Live paginated YouTube search session supporting unlimited infinite scroll.
 class YtSearchSession {
   final String query;
   final bool beginnerOrder;
@@ -126,13 +142,21 @@ class YtSearchSession {
   }
 }
 
-/// Native YouTube search, episode-order sorter, and direct stream extractor
-/// powered by open-source youtube_explode_dart (zero API key, zero quota).
+/// Fast Native YouTube Engine:
+/// 1) Direct YouTube Innertube API (IOS + ANDROID_VR) in <500ms with full HLS multi-quality parsing (1080p/720p/480p/360p/Auto)
+/// 2) Open-source youtube_explode_dart backup extractor
+/// Zero YouTube WebView, zero YouTube logo, zero API key required.
 class YoutubeEngineService {
   YoutubeEngineService._();
   static final YoutubeEngineService instance = YoutubeEngineService._();
 
-  /// Extracts episode/lesson number from titles like "#01", "#39", "الدرس 1", "الحلقة 02", "Session 0", "Part 1".
+  final Map<String, YtResolvedStreams> _streamCache = {};
+
+  static const _iosUa =
+      'com.google.ios.youtube/20.42.3 (iPhone16,2; U; CPU iOS 18_5 like Mac OS X)';
+  static const _vrUa =
+      'com.google.android.apps.youtube.vr.oculus/1.71.26 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip';
+
   static int? extractEpisodeNumber(String title) {
     final patterns = [
       RegExp(r'#\s*0*(\d{1,3})\b'),
@@ -172,8 +196,6 @@ class YoutubeEngineService {
         lower.contains('newcomers');
   }
 
-  /// Prioritizes intro videos and early episodes (#0, #1, #2, #3...)
-  /// so beginners never jump randomly into #39 or #45 before #1.
   static void sortFromZero(List<YtVideoItem> list) {
     final indexMap = {
       for (int i = 0; i < list.length; i++) list[i].videoId: i,
@@ -182,11 +204,11 @@ class YoutubeEngineService {
     int rankOf(YtVideoItem v) {
       final ep = v.episodeNumber;
       if (ep != null) {
-        if (ep <= 5) return ep; // #0..#5 right at the very top!
-        return 100 + ep; // #6..#39..#45 strictly ascending after basics
+        if (ep <= 5) return ep;
+        return 100 + ep;
       }
-      if (_isIntroTitle(v.title)) return 10; // Intro/overview videos right near top
-      return 50; // General unnumbered explanations before late episodes (#39+)
+      if (_isIntroTitle(v.title)) return 10;
+      return 50;
     }
 
     list.sort((a, b) {
@@ -256,7 +278,189 @@ class YoutubeEngineService {
     }
   }
 
-  Future<YtResolvedStream> resolvePlayableStream(String videoId) async {
+  /// Resolves ALL playable video qualities (Auto HLS + 1080p + 720p + 480p + 360p)
+  /// directly for native Android ExoPlayer with zero YouTube WebView.
+  Future<YtResolvedStreams> resolveAllStreams(String videoId) async {
+    if (_streamCache.containsKey(videoId)) {
+      return _streamCache[videoId]!;
+    }
+
+    // 1. Race direct Innertube IOS (multi-quality HLS) & ANDROID_VR (direct MP4 + HLS) in parallel!
+    final results = await Future.wait([
+      _fetchInnertubeStreams(videoId, useIos: true),
+      _fetchInnertubeStreams(videoId, useIos: false),
+    ]);
+
+    final combined = <YtQualityOption>[];
+    final seenLabels = <String>{};
+    for (final list in results) {
+      for (final q in list) {
+        if (seenLabels.add(q.label)) {
+          combined.add(q);
+        }
+      }
+    }
+
+    // 2. If direct Innertube returned nothing, fall back to youtube_explode_dart androidVr + safari
+    if (combined.isEmpty) {
+      final explodeStreams = await _fetchViaYoutubeExplode(videoId);
+      for (final q in explodeStreams) {
+        if (seenLabels.add(q.label)) {
+          combined.add(q);
+        }
+      }
+    }
+
+    // Sort: Auto first, then highest resolution descending (1080p -> 720p -> 480p -> 360p)
+    combined.sort((a, b) {
+      if (a.label.startsWith('Auto')) return -1;
+      if (b.label.startsWith('Auto')) return 1;
+      return b.height.compareTo(a.height);
+    });
+
+    final resolved = YtResolvedStreams(videoId: videoId, qualities: combined);
+    if (combined.isNotEmpty) {
+      _streamCache[videoId] = resolved;
+    }
+    return resolved;
+  }
+
+  Future<List<YtQualityOption>> _fetchInnertubeStreams(
+    String videoId, {
+    required bool useIos,
+  }) async {
+    try {
+      final uri = Uri.parse(
+        'https://youtubei.googleapis.com/youtubei/v1/player?prettyPrint=false',
+      );
+      final ua = useIos ? _iosUa : _vrUa;
+      final client = useIos
+          ? {
+              'clientName': 'IOS',
+              'clientVersion': '20.42.3',
+              'deviceMake': 'Apple',
+              'deviceModel': 'iPhone16,2',
+              'osName': 'iPhone',
+              'osVersion': '18.5.0.22F76',
+              'hl': 'en',
+              'gl': 'US',
+            }
+          : {
+              'clientName': 'ANDROID_VR',
+              'clientVersion': '1.71.26',
+              'deviceMake': 'Oculus',
+              'deviceModel': 'Quest 3',
+              'osName': 'Android',
+              'osVersion': '12L',
+              'androidSdkVersion': 32,
+              'hl': 'en',
+              'gl': 'US',
+            };
+
+      final res = await http
+          .post(
+            uri,
+            headers: {
+              'Content-Type': 'application/json',
+              'User-Agent': ua,
+              'X-YouTube-Client-Name': useIos ? '5' : '28',
+              'X-YouTube-Client-Version': useIos ? '20.42.3' : '1.71.26',
+            },
+            body: jsonEncode({
+              'videoId': videoId,
+              'context': {'client': client},
+              'contentCheckOk': true,
+              'racyCheckOk': true,
+            }),
+          )
+          .timeout(const Duration(seconds: 5));
+
+      if (res.statusCode != 200) return const [];
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      final streaming = data['streamingData'] as Map<String, dynamic>?;
+      if (streaming == null) return const [];
+
+      final out = <YtQualityOption>[];
+      final headers = {'User-Agent': ua};
+
+      // A. Parse HLS master manifest (gives 1080p, 720p, 480p, 360p WITH audio!)
+      final hlsUrl = streaming['hlsManifestUrl'] as String?;
+      if (hlsUrl != null && hlsUrl.isNotEmpty) {
+        out.add(
+          YtQualityOption(
+            label: 'Auto HD',
+            height: 9999,
+            url: hlsUrl,
+            headers: headers,
+          ),
+        );
+        final variants = await _parseHlsVariants(hlsUrl, headers);
+        out.addAll(variants);
+      }
+
+      // B. Also collect direct muxed MP4 formats (360p / 720p instant start)
+      final formats = streaming['formats'] as List<dynamic>? ?? const [];
+      for (final f in formats) {
+        if (f is! Map<String, dynamic>) continue;
+        final url = f['url'] as String?;
+        if (url == null || url.isEmpty) continue;
+        final height = (f['height'] as num?)?.toInt() ?? 360;
+        final label = (f['qualityLabel'] as String?) ?? '${height}p';
+        out.add(
+          YtQualityOption(
+            label: label,
+            height: height,
+            url: url,
+            headers: headers,
+          ),
+        );
+      }
+      return out;
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<List<YtQualityOption>> _parseHlsVariants(
+    String masterUrl,
+    Map<String, String> headers,
+  ) async {
+    try {
+      final res = await http
+          .get(Uri.parse(masterUrl), headers: headers)
+          .timeout(const Duration(seconds: 4));
+      if (res.statusCode != 200) return const [];
+
+      final lines = const LineSplitter().convert(res.body);
+      final variants = <YtQualityOption>[];
+      final seenHeights = <int>{};
+
+      for (int i = 0; i < lines.length - 1; i++) {
+        final line = lines[i].trim();
+        if (!line.startsWith('#EXT-X-STREAM-INF:')) continue;
+        final resMatch = RegExp(r'RESOLUTION=\d+x(\d+)').firstMatch(line);
+        final height = int.tryParse(resMatch?.group(1) ?? '') ?? 0;
+        final nextUrl = lines[i + 1].trim();
+        if (height >= 144 &&
+            nextUrl.startsWith('http') &&
+            seenHeights.add(height)) {
+          variants.add(
+            YtQualityOption(
+              label: '${height}p',
+              height: height,
+              url: nextUrl,
+              headers: headers,
+            ),
+          );
+        }
+      }
+      return variants;
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<List<YtQualityOption>> _fetchViaYoutubeExplode(String videoId) async {
     final yt = YoutubeExplode();
     try {
       final manifest = await yt.videos.streams
@@ -265,42 +469,36 @@ class YoutubeEngineService {
             ytClients: [
               YoutubeApiClient.androidVr,
               YoutubeApiClient.safari,
-              YoutubeApiClient.ios,
             ],
           )
-          .timeout(const Duration(seconds: 7));
+          .timeout(const Duration(seconds: 6));
 
-      if (manifest.muxed.isNotEmpty) {
-        final best = manifest.muxed.withHighestBitrate();
-        return YtResolvedStream(
-          directUrl: best.url.toString(),
-          qualityLabel:
-              best.qualityLabel.isNotEmpty ? best.qualityLabel : 'HD',
-          videoId: videoId,
+      final out = <YtQualityOption>[];
+      for (final h in manifest.hls.whereType<HlsMuxedStreamInfo>()) {
+        final height = h.videoResolution.height;
+        out.add(
+          YtQualityOption(
+            label: h.qualityLabel.isNotEmpty ? h.qualityLabel : '${height}p',
+            height: height,
+            url: h.url.toString(),
+          ),
         );
       }
-
-      final hlsMuxed = manifest.hls.whereType<HlsMuxedStreamInfo>().toList();
-      if (hlsMuxed.isNotEmpty) {
-        final bestHls = hlsMuxed.withHighestBitrate();
-        final label = bestHls.qualityLabel.isNotEmpty
-            ? '${bestHls.qualityLabel} HLS'
-            : 'HD HLS';
-        return YtResolvedStream(
-          directUrl: bestHls.url.toString(),
-          qualityLabel: label,
-          videoId: videoId,
+      for (final m in manifest.muxed) {
+        final height = m.videoResolution.height;
+        out.add(
+          YtQualityOption(
+            label: m.qualityLabel.isNotEmpty ? m.qualityLabel : '${height}p',
+            height: height,
+            url: m.url.toString(),
+          ),
         );
       }
+      return out;
     } catch (_) {
-      // Chromeless iPhone Liquid Glass bridge handles fallback seamlessly
+      return const [];
     } finally {
       yt.close();
     }
-    return YtResolvedStream(
-      directUrl: null,
-      qualityLabel: 'HD',
-      videoId: videoId,
-    );
   }
 }

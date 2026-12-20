@@ -175,6 +175,20 @@ class _AiMentorScreenState extends State<AiMentorScreen> {
       }
     } finally {
       if (mounted) {
+        if (buffer.toString().trim().isEmpty) {
+          final idx = _messages.indexWhere((m) => m.id == aiMsgId);
+          if (idx != -1) {
+            setState(() {
+              _messages[idx] = ChatMessage(
+                id: aiMsgId,
+                isUser: false,
+                text:
+                    'تعذر الحصول على رد من الموديل حالياً — جرّب اختيار موديل آخر شغال من الإعدادات أو أعد الإرسال.',
+                timestamp: DateTime.now(),
+              );
+            });
+          }
+        }
         Haptics.light();
         setState(() => _sending = false);
         _scrollToBottom();

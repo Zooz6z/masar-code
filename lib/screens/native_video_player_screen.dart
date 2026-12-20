@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:ui';
 
 import 'package:flutter/cupertino.dart';
@@ -7,17 +6,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
-import 'package:webview_flutter/webview_flutter.dart';
 
 import '../services/haptics_service.dart';
 import '../services/youtube_engine_service.dart';
 import '../theme/app_theme.dart';
 
-/// 100% Custom iPhone iOS 27 Liquid Glass Video Player.
-/// - Primary engine: Native ExoPlayer (video_player) via youtube_explode_dart direct streams
-/// - Seamless fallback engine: Chromeless YouTube IFrame API (controls=0) controlled 100% by our
-///   custom iPhone Liquid Glass HUD via JavaScriptChannel (zero YouTube red bar / chrome!)
-/// - Includes infinite-scroll "Up Next" queue sorted from Episode #1 onward.
+/// 100% Native Android ExoPlayer with Custom iPhone iOS 27 Liquid Glass HUD.
+/// - ZERO YouTube WebView, ZERO YouTube Logo, ZERO YouTube UI
+/// - Direct multi-quality streams (Auto HD, 1080p, 720p, 480p, 360p)
+/// - Live Quality Switcher (resumes at exact timestamp), Speed Picker (0.5x - 2.0x),
+///   Double-tap -10s/+10s, Mute, Fullscreen Landscape, and Infinite-Scroll Up Next Queue.
 class NativeVideoPlayerScreen extends StatefulWidget {
   final String title;
   final String urlOrQuery;
@@ -46,10 +44,9 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
   final ScrollController _queueScrollCtrl = ScrollController();
 
   VideoPlayerController? _videoCtrl;
-  WebViewController? _bridgeCtrl;
-  bool _usingBridge = false;
+  List<YtQualityOption> _qualities = const [];
+  YtQualityOption? _activeQuality;
 
-  // Unified playback state (drives our iPhone Liquid Glass HUD for BOTH engines!)
   bool _isPlaying = false;
   bool _isBuffering = false;
   Duration _position = Duration.zero;
@@ -60,7 +57,6 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
   YtSearchSession? _searchSession;
   List<YtVideoItem> _queue = const [];
   YtVideoItem? _currentVideo;
-  String _qualityLabel = 'HD';
   double _speed = 1.0;
   bool _muted = false;
   bool _isFullscreen = false;
@@ -68,6 +64,7 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
   bool _loadingQueue = true;
   bool _loadingMoreQueue = false;
   bool _showControls = true;
+  String? _errorMsg;
   String? _seekFlashLabel;
   Timer? _hideControlsTimer;
   Timer? _seekFlashTimer;
@@ -106,6 +103,7 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
     _seekFlashTimer?.cancel();
     _queueScrollCtrl.dispose();
     _searchSession?.dispose();
+    _videoCtrl?.removeListener(_onExoTick);
     _videoCtrl?.dispose();
     if (_isFullscreen) {
       SystemChrome.setPreferredOrientations(const [
@@ -159,7 +157,6 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
       return;
     }
 
-    // Search YouTube natively sorted strictly From Zero (#0 -> #1 -> #2...)
     final results = await _searchSession!.loadInitial();
     if (!mounted) return;
     setState(() {
@@ -170,25 +167,24 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
     if (results.isNotEmpty) {
       await _playVideo(results.first);
     } else {
-      setState(() => _loadingVideo = false);
+      setState(() {
+        _loadingVideo = false;
+        _errorMsg = 'لم يتم العثور على فيديوهات، تأكد من اتصال الإنترنت.';
+      });
     }
   }
 
   Future<void> _playVideo(YtVideoItem video) async {
     _hideControlsTimer?.cancel();
-    final oldCtrl = _videoCtrl;
-    _videoCtrl = null;
-    if (oldCtrl != null) {
-      oldCtrl.removeListener(_onExoTick);
-      await oldCtrl.pause();
-      await oldCtrl.dispose();
-    }
+    await _disposeCurrentController();
 
     if (!mounted) return;
     setState(() {
       _currentVideo = video;
+      _qualities = const [];
+      _activeQuality = null;
       _loadingVideo = true;
-      _usingBridge = false;
+      _errorMsg = null;
       _isPlaying = false;
       _isBuffering = true;
       _position = Duration.zero;
@@ -196,177 +192,230 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
       _showControls = true;
     });
 
-    final stream = await _yt.resolvePlayableStream(video.videoId);
+    final resolved = await _yt.resolveAllStreams(video.videoId);
     if (!mounted) return;
 
-    if (stream.directUrl != null && stream.directUrl!.isNotEmpty) {
-      try {
-        final ctrl = VideoPlayerController.networkUrl(
-          Uri.parse(stream.directUrl!),
-          httpHeaders: const {
-            'User-Agent':
-                'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36',
-          },
-        );
-        await ctrl.initialize().timeout(const Duration(seconds: 7));
-        if (!mounted) {
-          await ctrl.dispose();
-          return;
-        }
-        await ctrl.setPlaybackSpeed(_speed);
-        await ctrl.setVolume(_muted ? 0.0 : 1.0);
-        await ctrl.play();
-        ctrl.addListener(_onExoTick);
-        setState(() {
-          _videoCtrl = ctrl;
-          _qualityLabel = stream.qualityLabel;
-          _loadingVideo = false;
-          _isPlaying = true;
-          _isBuffering = false;
-          _duration = ctrl.value.duration;
-        });
-        _scheduleAutoHide();
-        return;
-      } catch (_) {
-        // Fall through cleanly to our Chromeless iPhone Liquid Glass Bridge
-      }
+    if (resolved.isEmpty) {
+      setState(() {
+        _loadingVideo = false;
+        _isBuffering = false;
+        _errorMsg = 'تعذر استخراج البث المباشر لهذا الفيديو، اضغط إعادة المحاولة.';
+      });
+      return;
     }
 
-    _activateChromelessGlassBridge(video.videoId);
-  }
+    setState(() => _qualities = resolved.qualities);
 
-  /// Chromeless YouTube IFrame API (controls=0, no YouTube UI) driven 100% by
-  /// our custom iPhone iOS 27 Liquid Glass HUD via JavaScriptChannel.
-  void _activateChromelessGlassBridge(String videoId) {
-    final html = '''
-<!DOCTYPE html>
-<html>
-<head>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="referrer" content="origin">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; background: #000; overflow: hidden; }
-    #player { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  </style>
-</head>
-<body>
-  <div id="player"></div>
-  <script src="https://www.youtube.com/iframe_api"></script>
-  <script>
-    var player;
-    var timer;
-    function onYouTubeIframeAPIReady() {
-      player = new YT.Player('player', {
-        width: '100%',
-        height: '100%',
-        videoId: '$videoId',
-        host: 'https://www.youtube-nocookie.com',
-        playerVars: {
-          autoplay: 1,
-          controls: 0,
-          disablekb: 1,
-          fs: 0,
-          rel: 0,
-          iv_load_policy: 3,
-          modestbranding: 1,
-          playsinline: 1
-        },
-        events: {
-          onReady: function(e) {
-            try {
-              e.target.setPlaybackRate($_speed);
-              if (${_muted ? 'true' : 'false'}) e.target.mute();
-              e.target.playVideo();
-            } catch(_) {}
-            if (timer) clearInterval(timer);
-            timer = setInterval(reportState, 300);
-            reportState();
-          },
-          onStateChange: function() { reportState(); }
-        }
+    // Try qualities in order (Auto HD / 720p / 480p / 360p) until ExoPlayer initializes cleanly!
+    for (final q in resolved.qualities) {
+      final ok = await _initExoWithQuality(q, startAt: Duration.zero);
+      if (ok) return;
+    }
+
+    if (mounted) {
+      setState(() {
+        _loadingVideo = false;
+        _isBuffering = false;
+        _errorMsg = 'تعذر تشغيل البث، اضغط إعادة المحاولة أو اختر فيديو آخر.';
       });
     }
-    function reportState() {
-      if (!player || typeof player.getCurrentTime !== 'function') return;
+  }
+
+  Future<void> _disposeCurrentController() async {
+    final oldCtrl = _videoCtrl;
+    _videoCtrl = null;
+    if (oldCtrl != null) {
+      oldCtrl.removeListener(_onExoTick);
       try {
-        var st = player.getPlayerState();
-        var payload = JSON.stringify({
-          pos: Math.floor((player.getCurrentTime() || 0) * 1000),
-          dur: Math.floor((player.getDuration() || 0) * 1000),
-          playing: st === 1,
-          buffering: st === 3 || st === -1
-        });
-        if (window.MasarBridge) MasarBridge.postMessage(payload);
-      } catch(_) {}
+        await oldCtrl.pause();
+        await oldCtrl.dispose();
+      } catch (_) {}
     }
-    window.masarPlay = function() { if (player && player.playVideo) player.playVideo(); };
-    window.masarPause = function() { if (player && player.pauseVideo) player.pauseVideo(); };
-    window.masarSeek = function(sec) { if (player && player.seekTo) player.seekTo(sec, true); };
-    window.masarRate = function(r) { if (player && player.setPlaybackRate) player.setPlaybackRate(r); };
-    window.masarMute = function(m) {
-      if (!player) return;
-      if (m && player.mute) player.mute();
-      else if (!m && player.unMute) player.unMute();
-    };
-  </script>
-</body>
-</html>
-''';
+  }
 
-    final webCtrl = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(Colors.black)
-      ..setUserAgent(
-        'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36',
-      )
-      ..addJavaScriptChannel(
-        'MasarBridge',
-        onMessageReceived: (msg) {
-          if (!mounted) return;
-          try {
-            final data = jsonDecode(msg.message) as Map<String, dynamic>;
-            final posMs = (data['pos'] as num?)?.toInt() ?? 0;
-            final durMs = (data['dur'] as num?)?.toInt() ?? 0;
-            final playing = data['playing'] as bool? ?? false;
-            final buffering = data['buffering'] as bool? ?? false;
-            setState(() {
-              if (!_isDraggingSlider) {
-                _position = Duration(milliseconds: posMs);
-              }
-              if (durMs > 0) {
-                _duration = Duration(milliseconds: durMs);
-              }
-              _isPlaying = playing;
-              _isBuffering = buffering;
-              _loadingVideo = false;
-            });
-          } catch (_) {}
-        },
-      )
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onNavigationRequest: (req) {
-            if (req.url.startsWith('intent://') ||
-                req.url.startsWith('vnd.youtube://') ||
-                req.url.startsWith('youtube://')) {
-              return NavigationDecision.prevent;
-            }
-            return NavigationDecision.navigate;
-          },
-        ),
-      )
-      ..loadHtmlString(html, baseUrl: 'https://masarcode.app');
+  Future<bool> _initExoWithQuality(
+    YtQualityOption quality, {
+    required Duration startAt,
+  }) async {
+    await _disposeCurrentController();
+    if (!mounted) return false;
 
-    if (!mounted) return;
+    try {
+      final ctrl = VideoPlayerController.networkUrl(
+        Uri.parse(quality.url),
+        httpHeaders: quality.headers,
+      );
+      await ctrl.initialize().timeout(const Duration(seconds: 7));
+      if (!mounted) {
+        await ctrl.dispose();
+        return false;
+      }
+      if (startAt > Duration.zero) {
+        await ctrl.seekTo(startAt);
+      }
+      await ctrl.setPlaybackSpeed(_speed);
+      await ctrl.setVolume(_muted ? 0.0 : 1.0);
+      await ctrl.play();
+      ctrl.addListener(_onExoTick);
+      setState(() {
+        _videoCtrl = ctrl;
+        _activeQuality = quality;
+        _loadingVideo = false;
+        _isBuffering = false;
+        _isPlaying = true;
+        _errorMsg = null;
+        _duration = ctrl.value.duration;
+      });
+      _scheduleAutoHide();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _switchQuality(YtQualityOption q) async {
+    if (_activeQuality?.url == q.url) return;
+    Haptics.medium();
+    final resumePos = _position;
     setState(() {
-      _bridgeCtrl = webCtrl;
-      _usingBridge = true;
-      _loadingVideo = false;
       _isBuffering = true;
-      _qualityLabel = 'HD Glass';
+      _activeQuality = q;
     });
-    _scheduleAutoHide();
+    final ok = await _initExoWithQuality(q, startAt: resumePos);
+    if (!ok && mounted) {
+      setState(() => _isBuffering = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('تعذر التبديل إلى جودة ${q.label}، جرّب جودة أخرى.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  void _showQualitySheet() {
+    if (_qualities.isEmpty) return;
+    Haptics.tap();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: isDark ? AppTheme.darkSurface : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white24 : Colors.black12,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'اختر جودة الفيديو',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 10),
+              ..._qualities.map((q) {
+                final selected = _activeQuality?.label == q.label;
+                return ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  leading: Icon(
+                    selected
+                        ? CupertinoIcons.check_mark_circled_solid
+                        : CupertinoIcons.film,
+                    color: selected ? widget.accent : null,
+                  ),
+                  title: Text(
+                    q.label,
+                    textDirection: TextDirection.ltr,
+                    style: TextStyle(
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                      color: selected ? widget.accent : null,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _switchQuality(q);
+                  },
+                );
+              }),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showSpeedSheet() {
+    Haptics.tap();
+    const speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: isDark ? AppTheme.darkSurface : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white24 : Colors.black12,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'سرعة التشغيل',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: speeds.map((sp) {
+                  final selected = _speed == sp;
+                  return ChoiceChip(
+                    label: Text('${sp}x', textDirection: TextDirection.ltr),
+                    selected: selected,
+                    selectedColor: widget.accent.withValues(alpha: 0.22),
+                    onSelected: (_) async {
+                      Navigator.of(ctx).pop();
+                      Haptics.tap();
+                      setState(() => _speed = sp);
+                      await _videoCtrl?.setPlaybackSpeed(sp);
+                      _scheduleAutoHide();
+                    },
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _onExoTick() {
@@ -396,21 +445,9 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
   }
 
   Future<void> _togglePlayPause() async {
-    Haptics.tap();
-    if (_usingBridge) {
-      if (_isPlaying) {
-        await _bridgeCtrl?.runJavaScript('window.masarPause();');
-        setState(() => _isPlaying = false);
-      } else {
-        await _bridgeCtrl?.runJavaScript('window.masarPlay();');
-        setState(() => _isPlaying = true);
-        _scheduleAutoHide();
-      }
-      return;
-    }
-
     final c = _videoCtrl;
     if (c == null || !c.value.isInitialized) return;
+    Haptics.tap();
     if (c.value.isPlaying) {
       await c.pause();
     } else {
@@ -428,12 +465,7 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
         ? Duration.zero
         : (target > maxDur ? maxDur : target);
     setState(() => _position = clamped);
-    if (_usingBridge) {
-      await _bridgeCtrl
-          ?.runJavaScript('window.masarSeek(${clamped.inMilliseconds / 1000});');
-    } else {
-      await _videoCtrl?.seekTo(clamped);
-    }
+    await _videoCtrl?.seekTo(clamped);
     _scheduleAutoHide();
   }
 
@@ -449,28 +481,10 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
     await _seekTo(_position + Duration(seconds: seconds));
   }
 
-  Future<void> _cycleSpeed() async {
-    const speeds = [0.75, 1.0, 1.25, 1.5, 2.0];
-    final next = speeds[(speeds.indexOf(_speed) + 1) % speeds.length];
-    Haptics.tap();
-    setState(() => _speed = next);
-    if (_usingBridge) {
-      await _bridgeCtrl?.runJavaScript('window.masarRate($next);');
-    } else {
-      await _videoCtrl?.setPlaybackSpeed(next);
-    }
-    _scheduleAutoHide();
-  }
-
   Future<void> _toggleMute() async {
     Haptics.tap();
     setState(() => _muted = !_muted);
-    if (_usingBridge) {
-      await _bridgeCtrl
-          ?.runJavaScript('window.masarMute(${_muted ? 'true' : 'false'});');
-    } else {
-      await _videoCtrl?.setVolume(_muted ? 0.0 : 1.0);
-    }
+    await _videoCtrl?.setVolume(_muted ? 0.0 : 1.0);
     _scheduleAutoHide();
   }
 
@@ -524,10 +538,10 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
         child: Container(
           padding: padding,
           decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.42),
+            color: Colors.black.withValues(alpha: 0.44),
             borderRadius: BorderRadius.circular(radius),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.22),
+              color: Colors.white.withValues(alpha: 0.24),
               width: 0.9,
             ),
           ),
@@ -554,7 +568,8 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
             height: size,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: (tint ?? Colors.black).withValues(alpha: tint != null ? 0.62 : 0.44),
+              color: (tint ?? Colors.black)
+                  .withValues(alpha: tint != null ? 0.65 : 0.44),
               shape: BoxShape.circle,
               border: Border.all(
                 color: Colors.white.withValues(alpha: 0.28),
@@ -577,11 +592,41 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             CircularProgressIndicator(color: widget.accent),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             const Text(
-              'جاري تجهيز مشغل Liquid Glass...',
+              'جاري تشغيل البث المباشر...',
               style: TextStyle(color: Colors.white70, fontSize: 13),
             ),
+          ],
+        ),
+      );
+    }
+
+    final ctrl = _videoCtrl;
+    if (ctrl == null || !ctrl.value.isInitialized) {
+      return Container(
+        color: Colors.black,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(CupertinoIcons.wifi_exclamationmark,
+                color: Colors.amber, size: 30),
+            const SizedBox(height: 8),
+            Text(
+              _errorMsg ?? 'تعذر تشغيل الفيديو.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white70, fontSize: 13),
+            ),
+            const SizedBox(height: 12),
+            if (_currentVideo != null)
+              FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: widget.accent),
+                onPressed: () => _playVideo(_currentVideo!),
+                icon: const Icon(CupertinoIcons.refresh, size: 16),
+                label: const Text('إعادة المحاولة'),
+              ),
           ],
         ),
       );
@@ -591,33 +636,19 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
     final posMs = _isDraggingSlider
         ? _dragSliderMs.round().clamp(0, durMs)
         : _position.inMilliseconds.clamp(0, durMs);
-
-    Widget videoLayer;
-    if (_usingBridge && _bridgeCtrl != null) {
-      videoLayer = IgnorePointer(
-        ignoring: true,
-        child: WebViewWidget(controller: _bridgeCtrl!),
-      );
-    } else if (_videoCtrl != null && _videoCtrl!.value.isInitialized) {
-      final ar = _videoCtrl!.value.aspectRatio;
-      videoLayer = Center(
-        child: AspectRatio(
-          aspectRatio: ar > 0 ? ar : 16 / 9,
-          child: VideoPlayer(_videoCtrl!),
-        ),
-      );
-    } else {
-      videoLayer = const Center(
-        child: Icon(CupertinoIcons.play_rectangle, color: Colors.white38, size: 42),
-      );
-    }
+    final ar = ctrl.value.aspectRatio;
 
     return Container(
       color: Colors.black,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          videoLayer,
+          Center(
+            child: AspectRatio(
+              aspectRatio: ar > 0 ? ar : 16 / 9,
+              child: VideoPlayer(ctrl),
+            ),
+          ),
 
           // iPhone-style tap & double-tap gesture zones
           Row(
@@ -672,7 +703,7 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
               ),
             ),
 
-          // Custom iPhone iOS 27 Liquid Glass HUD
+          // Custom iPhone iOS 27 Liquid Glass HUD (Zero YouTube Logo!)
           AnimatedOpacity(
             opacity: _showControls ? 1.0 : 0.0,
             duration: const Duration(milliseconds: 200),
@@ -684,7 +715,7 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Colors.black.withValues(alpha: 0.55),
+                      Colors.black.withValues(alpha: 0.52),
                       Colors.transparent,
                       Colors.black.withValues(alpha: 0.68),
                     ],
@@ -693,7 +724,7 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    // Top Floating Glass Pills
+                    // Top Floating Glass Pills: Quality Picker + Speed Picker + Mute
                     Padding(
                       padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
                       child: Row(
@@ -708,8 +739,9 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
                             const SizedBox(width: 8),
                           ],
                           _glassPill(
+                            onTap: _showQualitySheet,
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 5),
+                                horizontal: 11, vertical: 5),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -723,19 +755,23 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  _qualityLabel,
+                                  _activeQuality?.label ?? 'HD',
+                                  textDirection: TextDirection.ltr,
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 11,
+                                    fontSize: 11.5,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
+                                const SizedBox(width: 4),
+                                const Icon(CupertinoIcons.chevron_down,
+                                    color: Colors.white70, size: 12),
                               ],
                             ),
                           ),
                           const Spacer(),
                           _glassPill(
-                            onTap: _cycleSpeed,
+                            onTap: _showSpeedSheet,
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 11, vertical: 5),
                             child: Text(
@@ -764,7 +800,7 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
                       ),
                     ),
 
-                    // Center Frosted Glass Transport Orbs
+                    // Center Frosted Glass Orbs
                     Directionality(
                       textDirection: TextDirection.ltr,
                       child: Row(
@@ -928,7 +964,7 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'فتح في يوتيوب',
+            tooltip: 'فتح خارجياً',
             onPressed: _openInYoutubeApp,
             icon: const Icon(CupertinoIcons.arrow_up_right_square, size: 19),
           ),

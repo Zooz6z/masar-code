@@ -62,13 +62,48 @@
       ],
       "modules": [
         {
+          "id": "ecpc_m0",
+          "title": "المرحلة 0: قبل أول سطر كود — تعريف ECPC وتجهيز البيئة",
+          "subtitle": "افهم المسابقة ونظام التأهل وجهّز C++ و Codeforces من الصفر المطلق",
+          "lessons": [
+            {
+              "id": "ecpc_l0_1",
+              "title": "الخطوة #0: ما هي مسابقة ECPC و ACPC و ICPC وكيف تتأهل؟",
+              "duration": "15 دقيقة",
+              "summary": "التعريف الكامل بمسابقة البرمجة المصرية والعربية والعالمية، نظام الفرق (3 طلاب + جهاز واحد + 5 ساعات)، وقواعد الـ Penalty والبالونات.",
+              "keyPoints": [
+                "كل فريق يتكون من 3 طلاب من نفس الجامعة وجهاز كمبيوتر واحد لمدة 5 ساعات",
+                "التأهل يمر بـ Qualifications ثم ECPC النهائية ثم ACPC العربية ثم ICPC العالمية",
+                "الحل الأسرع بأقل عدد أخطاء (Wrong Answer) يرفع ترتيبك في الـ Scoreboard"
+              ],
+              "codePreview": "// ECPC / ACPC / ICPC Flow:\n// 1. Learn C++ Basics (#1 -> #15)\n// 2. Solve Assiut Newcomers Sheets\n// 3. Compete on Codeforces Div.4 & Div.3",
+              "videoUrl": "https://www.youtube.com/results?search_query=%D9%85%D8%A7+%D9%87%D9%8A+%D9%85%D8%B3%D8%A7%D8%A8%D9%82%D8%A9+ECPC+%D8%AF%D9%84%D9%8A%D9%84%D9%83+%D8%A7%D9%84%D8%B4%D8%A7%D9%85%D9%84",
+              "practiceUrl": "https://codeforces.com/"
+            },
+            {
+              "id": "ecpc_l0_2",
+              "title": "الدرس #1: مقدمة البرمجة وتثبيت C++ وأول برنامج من الصفر",
+              "duration": "20 دقيقة",
+              "summary": "تثبيت المحرر (Code::Blocks أو VS Code)، إنشاء حساب Codeforces، وتشغيل أول برنامج Hello World بلغة C++.",
+              "keyPoints": [
+                "حمّل Code::Blocks with MinGW أو VS Code + g++ للبدء السريع",
+                "افتح حساب مجاني على Codeforces وانضم لجروب شيت أسيوط للمبتدئين",
+                "تأكد من تشغيل أول برنامج بنجاح قبل الانتقال للمتغيرات"
+              ],
+              "codePreview": "#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << \"Hello ECPC 2027!\\n\";\n    return 0;\n}",
+              "videoUrl": "https://www.youtube.com/results?search_query=%D8%B9%D8%A7%D8%AF%D9%84+%D9%86%D8%B3%D9%8A%D9%85+C%2B%2B+%231+%D9%85%D9%82%D8%AF%D9%85%D8%A9+%D9%88%D8%A3%D9%88%D9%84+%D8%A8%D8%B1%D9%86%D8%A7%D9%85%D8%AC",
+              "practiceUrl": "https://codeforces.com/group/MWSDmqGsZm/contests"
+            }
+          ]
+        },
+        {
           "id": "ecpc_m1",
           "title": "المرحلة 1: التأسيس من الصفر + شيت أسيوط",
           "subtitle": "من أول سطر كود حتى المصفوفات والدوال",
           "lessons": [
             {
               "id": "ecpc_l1",
-              "title": "هيكل الكود والإدخال والإخراج والمتغيرات (cin / cout / long long)",
+              "title": "الدرس #2: المتغيرات وأنواع البيانات والإدخال (cin / cout / long long)",
               "duration": "25 دقيقة",
               "summary": "أول برنامج C++، أنواع البيانات الأساسية، ولماذا نستخدم long long و \\n في المسابقات.",
               "keyPoints": [
@@ -77,12 +112,12 @@
                 "فعّل تسريع الإدخال ios::sync_with_stdio(false); cin.tie(nullptr);"
               ],
               "codePreview": "#include <iostream>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    long long a, b;\n    cin >> a >> b;\n    cout << a + b << \"\\n\";\n    return 0;\n}",
-              "videoUrl": "https://www.youtube.com/results?search_query=%D8%B9%D8%A7%D8%AF%D9%84+%D9%86%D8%B3%D9%8A%D9%85+C%2B%2B+variables+cin+cout",
+              "videoUrl": "https://www.youtube.com/results?search_query=%D8%B9%D8%A7%D8%AF%D9%84+%D9%86%D8%B3%D9%8A%D9%85+C%2B%2B+%232+variables+cin+cout",
               "practiceUrl": "https://codeforces.com/group/MWSDmqGsZm/contests"
             },
             {
               "id": "ecpc_l2",
-              "title": "الشروط والعمليات المنطقية (if / else / modulo %)",
+              "title": "الدرس #3: الشروط والعمليات المنطقية (if / else / modulo %)",
               "duration": "30 دقيقة",
               "summary": "كتابة الشروط المركبة، فحص الزوجي والفردي بباقي القسمة، وحل Sheet #1 بالكامل.",
               "keyPoints": [
@@ -91,12 +126,12 @@
                 "رتّب الشروط من الأخص للأعم داخل if / else if"
               ],
               "codePreview": "long long n;\ncin >> n;\nif (n % 2 == 0) cout << \"EVEN\\n\";\nelse cout << \"ODD\\n\";",
-              "videoUrl": "https://www.youtube.com/results?search_query=%D8%B9%D8%A7%D8%AF%D9%84+%D9%86%D8%B3%D9%8A%D9%85+C%2B%2B+if+else",
+              "videoUrl": "https://www.youtube.com/results?search_query=%D8%B9%D8%A7%D8%AF%D9%84+%D9%86%D8%B3%D9%8A%D9%85+C%2B%2B+%233+if+else",
               "practiceUrl": "https://codeforces.com/group/MWSDmqGsZm/contests"
             },
             {
               "id": "ecpc_l3",
-              "title": "الحلقات التكرارية (for / while / Nested Loops)",
+              "title": "الدرس #4: الحلقات التكرارية (for / while / Nested Loops)",
               "duration": "35 دقيقة",
               "summary": "التكرار، قراءة Test Cases متعددة، ورسم الأنماط وحل Sheet #2 Loops.",
               "keyPoints": [
@@ -105,12 +140,12 @@
                 "تجنب Nested Loops لما يكون N = 100,000"
               ],
               "codePreview": "int t;\ncin >> t;\nwhile (t--) {\n    long long n;\n    cin >> n;\n    cout << n * (n + 1) / 2 << \"\\n\";\n}",
-              "videoUrl": "https://www.youtube.com/results?search_query=%D8%B9%D8%A7%D8%AF%D9%84+%D9%86%D8%B3%D9%8A%D9%85+C%2B%2B+loops",
+              "videoUrl": "https://www.youtube.com/results?search_query=%D8%B9%D8%A7%D8%AF%D9%84+%D9%86%D8%B3%D9%8A%D9%85+C%2B%2B+%234+loops",
               "practiceUrl": "https://codeforces.com/group/MWSDmqGsZm/contests"
             },
             {
               "id": "ecpc_l4",
-              "title": "المصفوفات والنصوص والدوال (Arrays, Strings, Functions)",
+              "title": "الدرس #5: المصفوفات والنصوص والدوال (Arrays, Strings, Functions)",
               "duration": "45 دقيقة",
               "summary": "تخزين سلاسل الأرقام، التعامل مع ASCII والحروف، وتقسيم الكود لدوال نظيفة.",
               "keyPoints": [
@@ -119,7 +154,7 @@
                 "تمرير المصفوفات والـ string بالمرجع (&) يمنع النسخ البطيء"
               ],
               "codePreview": "string s;\ncin >> s;\nint freq[26] = {};\nfor (char c : s) freq[c - 'a']++;",
-              "videoUrl": "https://www.youtube.com/results?search_query=%D8%B9%D8%A7%D8%AF%D9%84+%D9%86%D8%B3%D9%8A%D9%85+C%2B%2B+arrays+strings",
+              "videoUrl": "https://www.youtube.com/results?search_query=%D8%B9%D8%A7%D8%AF%D9%84+%D9%86%D8%B3%D9%8A%D9%85+C%2B%2B+%235+arrays+functions",
               "practiceUrl": "https://codeforces.com/group/MWSDmqGsZm/contests"
             }
           ]

@@ -34,8 +34,11 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
   final YoutubeEngineService _yt = YoutubeEngineService.instance;
 
+  YtSearchSession? _session;
   List<YtVideoItem> _ytResults = const [];
   bool _searchingYt = false;
+  bool _loadingMore = false;
+  bool _beginnerOrder = true;
   String _lastQuery = '';
 
   @override
@@ -44,7 +47,19 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
     _searchCtrl.addListener(() {
       if (mounted) setState(() {});
     });
+    widget.scrollController?.addListener(_onScroll);
     _loadDefaultVideosForTrack(widget.activeTrack);
+  }
+
+  void _onScroll() {
+    final ctrl = widget.scrollController;
+    if (ctrl == null || !ctrl.hasClients || _loadingMore || _searchingYt) {
+      return;
+    }
+    if (ctrl.position.pixels >= ctrl.position.maxScrollExtent - 320 &&
+        (_session?.hasMore ?? false)) {
+      _loadNextPage();
+    }
   }
 
   @override
@@ -58,27 +73,48 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
 
   @override
   void dispose() {
+    widget.scrollController?.removeListener(_onScroll);
+    _session?.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _loadDefaultVideosForTrack(LearningTrack track) async {
-    final q = '${track.shortName} كورس شرح عربي';
+    final q = '${track.shortName} كورس شرح من الصفر الدرس 1';
     await _runYtSearch(q);
   }
 
   Future<void> _runYtSearch(String query) async {
     final q = query.trim();
     if (q.isEmpty) return;
+    _session?.dispose();
+    final session = _yt.createSearchSession(q, beginnerOrder: _beginnerOrder);
+    _session = session;
+
     setState(() {
       _searchingYt = true;
+      _loadingMore = false;
       _lastQuery = q;
+      _ytResults = const [];
     });
-    final items = await _yt.searchVideos(q, limit: 16);
-    if (!mounted) return;
+
+    final items = await session.loadInitial();
+    if (!mounted || _session != session) return;
     setState(() {
       _ytResults = items;
       _searchingYt = false;
+    });
+  }
+
+  Future<void> _loadNextPage() async {
+    final session = _session;
+    if (session == null || !session.hasMore || _loadingMore) return;
+    setState(() => _loadingMore = true);
+    final items = await session.loadMore();
+    if (!mounted || _session != session) return;
+    setState(() {
+      _ytResults = items;
+      _loadingMore = false;
     });
   }
 
@@ -88,7 +124,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
       CupertinoPageRoute<void>(
         builder: (_) => NativeVideoPlayerScreen(
           title: video.title,
-          urlOrQuery: video.videoId,
+          urlOrQuery: _lastQuery.isNotEmpty ? _lastQuery : video.videoId,
           accent: widget.activeTrack.accentColor,
           isDark: Theme.of(context).brightness == Brightness.dark,
           initialVideo: video,
@@ -112,19 +148,19 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
     final accent = widget.activeTrack.accentColor;
 
     final quickTopics = [
-      'عادل نسيم C++',
-      'ICPC Assiut Newcomers',
-      'كورس Python الزيرو',
-      'كورس Flutter بالعربي',
-      'Dynamic Programming Arabic',
-      'SQL كورس كامل',
+      'ما هي مسابقة ECPC من الصفر',
+      'عادل نسيم C++ الدرس 1',
+      'ICPC Assiut Newcomers Level 0',
+      'كورس Python الزيرو #1',
+      'كورس Flutter بالعربي الدرس 1',
+      'Dynamic Programming Arabic #1',
     ];
 
     return CustomScrollView(
       controller: widget.scrollController,
       physics: AppTheme.smoothPhysics,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      cacheExtent: 600,
+      cacheExtent: 700,
       slivers: [
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(16, 118, 16, 12),
@@ -137,12 +173,52 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        bidiSafe('ابحث وشاهد من YouTube مباشرة'),
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              bidiSafe('ابحث وشاهد كل فيديوهات YouTube'),
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: () {
+                              Haptics.tap();
+                              setState(() => _beginnerOrder = !_beginnerOrder);
+                              if (_lastQuery.isNotEmpty) {
+                                _runYtSearch(_lastQuery);
+                              }
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 9, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: _beginnerOrder
+                                    ? accent.withValues(alpha: 0.16)
+                                    : (isDark
+                                        ? Colors.white.withValues(alpha: 0.08)
+                                        : Colors.black.withValues(alpha: 0.06)),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: _beginnerOrder
+                                      ? accent.withValues(alpha: 0.45)
+                                      : Colors.transparent,
+                                ),
+                              ),
+                              child: Text(
+                                _beginnerOrder ? 'ترتيب #1 أولاً' : 'ترتيب يوتيوب',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: _beginnerOrder ? accent : null,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 10),
                       GlassSearchField(
@@ -228,7 +304,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
                         bidiSafe(
                           _lastQuery.isEmpty
                               ? 'فيديوهات مقترحة'
-                              : 'نتائج: $_lastQuery',
+                              : 'نتائج (${_ytResults.length}+): $_lastQuery',
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -282,8 +358,41 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 128),
             sliver: SliverList.builder(
-              itemCount: _ytResults.length,
+              itemCount: _ytResults.length + ((_session?.hasMore ?? false) ? 1 : 0),
               itemBuilder: (_, idx) {
+                if (idx >= _ytResults.length) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Center(
+                      child: _loadingMore
+                          ? Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: accent,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                const Text(
+                                  'جاري تحميل المزيد من فيديوهات يوتيوب...',
+                                  style: TextStyle(fontSize: 12.5),
+                                ),
+                              ],
+                            )
+                          : OutlinedButton.icon(
+                              onPressed: _loadNextPage,
+                              icon: const Icon(CupertinoIcons.arrow_down_circle,
+                                  size: 16),
+                              label: const Text('تحميل المزيد من الفيديوهات'),
+                            ),
+                    ),
+                  );
+                }
+
                 final v = _ytResults[idx];
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 12),
@@ -311,6 +420,28 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
                                     ),
                                   ),
                                 ),
+                                if (v.episodeNumber != null)
+                                  Positioned(
+                                    top: 4,
+                                    right: 4,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: accent.withValues(alpha: 0.92),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        '#${v.episodeNumber}',
+                                        textDirection: TextDirection.ltr,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 Positioned(
                                   bottom: 4,
                                   left: 4,

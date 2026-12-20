@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:ui';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -11,8 +13,11 @@ import '../services/haptics_service.dart';
 import '../services/youtube_engine_service.dart';
 import '../theme/app_theme.dart';
 
-/// Full Native YouTube Player powered by youtube_explode_dart + Android ExoPlayer.
-/// Includes Error-153-proof Referer-compliant HTML embed fallback when a direct stream is throttled.
+/// 100% Custom iPhone iOS 27 Liquid Glass Video Player.
+/// - Primary engine: Native ExoPlayer (video_player) via youtube_explode_dart direct streams
+/// - Seamless fallback engine: Chromeless YouTube IFrame API (controls=0) controlled 100% by our
+///   custom iPhone Liquid Glass HUD via JavaScriptChannel (zero YouTube red bar / chrome!)
+/// - Includes infinite-scroll "Up Next" queue sorted from Episode #1 onward.
 class NativeVideoPlayerScreen extends StatefulWidget {
   final String title;
   final String urlOrQuery;
@@ -38,11 +43,21 @@ class NativeVideoPlayerScreen extends StatefulWidget {
 
 class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
   final YoutubeEngineService _yt = YoutubeEngineService.instance;
+  final ScrollController _queueScrollCtrl = ScrollController();
 
   VideoPlayerController? _videoCtrl;
-  WebViewController? _embedCtrl;
-  bool _useEmbedFallback = false;
+  WebViewController? _bridgeCtrl;
+  bool _usingBridge = false;
 
+  // Unified playback state (drives our iPhone Liquid Glass HUD for BOTH engines!)
+  bool _isPlaying = false;
+  bool _isBuffering = false;
+  Duration _position = Duration.zero;
+  Duration _duration = Duration.zero;
+  bool _isDraggingSlider = false;
+  double _dragSliderMs = 0;
+
+  YtSearchSession? _searchSession;
   List<YtVideoItem> _queue = const [];
   YtVideoItem? _currentVideo;
   String _qualityLabel = 'HD';
@@ -51,19 +66,46 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
   bool _isFullscreen = false;
   bool _loadingVideo = true;
   bool _loadingQueue = true;
+  bool _loadingMoreQueue = false;
   bool _showControls = true;
-  String? _statusNote;
+  String? _seekFlashLabel;
   Timer? _hideControlsTimer;
+  Timer? _seekFlashTimer;
 
   @override
   void initState() {
     super.initState();
+    _queueScrollCtrl.addListener(_onQueueScroll);
     _bootstrapPlayer();
+  }
+
+  void _onQueueScroll() {
+    if (!_queueScrollCtrl.hasClients || _loadingMoreQueue) return;
+    final pos = _queueScrollCtrl.position;
+    if (pos.pixels >= pos.maxScrollExtent - 260 &&
+        (_searchSession?.hasMore ?? false)) {
+      _loadMoreQueue();
+    }
+  }
+
+  Future<void> _loadMoreQueue() async {
+    final session = _searchSession;
+    if (session == null || !session.hasMore || _loadingMoreQueue) return;
+    setState(() => _loadingMoreQueue = true);
+    final updated = await session.loadMore();
+    if (!mounted) return;
+    setState(() {
+      _queue = updated;
+      _loadingMoreQueue = false;
+    });
   }
 
   @override
   void dispose() {
     _hideControlsTimer?.cancel();
+    _seekFlashTimer?.cancel();
+    _queueScrollCtrl.dispose();
+    _searchSession?.dispose();
     _videoCtrl?.dispose();
     if (_isFullscreen) {
       SystemChrome.setPreferredOrientations(const [
@@ -75,6 +117,9 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
   }
 
   Future<void> _bootstrapPlayer() async {
+    final q = _yt.extractSearchQuery(widget.urlOrQuery, widget.title);
+    _searchSession = _yt.createSearchSession(q, beginnerOrder: true);
+
     if (widget.initialVideo != null) {
       setState(() {
         _currentVideo = widget.initialVideo;
@@ -83,8 +128,7 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
       });
       unawaited(_playVideo(widget.initialVideo!));
       if (widget.initialQueue.isEmpty) {
-        final q = _yt.extractSearchQuery(widget.urlOrQuery, widget.title);
-        final related = await _yt.searchVideos(q, limit: 12);
+        final related = await _searchSession!.loadInitial();
         if (mounted) {
           setState(() {
             _queue = related;
@@ -115,8 +159,8 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
       return;
     }
 
-    final query = _yt.extractSearchQuery(widget.urlOrQuery, widget.title);
-    final results = await _yt.searchVideos(query, limit: 14);
+    // Search YouTube natively sorted strictly From Zero (#0 -> #1 -> #2...)
+    final results = await _searchSession!.loadInitial();
     if (!mounted) return;
     setState(() {
       _queue = results;
@@ -126,10 +170,7 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
     if (results.isNotEmpty) {
       await _playVideo(results.first);
     } else {
-      setState(() {
-        _loadingVideo = false;
-        _statusNote = 'لم يتم العثور على فيديوهات، تأكد من اتصال الإنترنت.';
-      });
+      setState(() => _loadingVideo = false);
     }
   }
 
@@ -138,6 +179,7 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
     final oldCtrl = _videoCtrl;
     _videoCtrl = null;
     if (oldCtrl != null) {
+      oldCtrl.removeListener(_onExoTick);
       await oldCtrl.pause();
       await oldCtrl.dispose();
     }
@@ -146,8 +188,11 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
     setState(() {
       _currentVideo = video;
       _loadingVideo = true;
-      _useEmbedFallback = false;
-      _statusNote = null;
+      _usingBridge = false;
+      _isPlaying = false;
+      _isBuffering = true;
+      _position = Duration.zero;
+      _duration = video.duration ?? Duration.zero;
       _showControls = true;
     });
 
@@ -171,25 +216,28 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
         await ctrl.setPlaybackSpeed(_speed);
         await ctrl.setVolume(_muted ? 0.0 : 1.0);
         await ctrl.play();
-        ctrl.addListener(_onVideoTick);
+        ctrl.addListener(_onExoTick);
         setState(() {
           _videoCtrl = ctrl;
           _qualityLabel = stream.qualityLabel;
           _loadingVideo = false;
+          _isPlaying = true;
+          _isBuffering = false;
+          _duration = ctrl.value.duration;
         });
         _scheduleAutoHide();
         return;
       } catch (_) {
-        // Fall through cleanly to Error-153-proof HD player
+        // Fall through cleanly to our Chromeless iPhone Liquid Glass Bridge
       }
     }
 
-    _activateEmbedFallback(video.videoId);
+    _activateChromelessGlassBridge(video.videoId);
   }
 
-  /// Error-153-proof YouTube embed player using loadHtmlString with a valid HTTPS baseUrl
-  /// and strict-origin-when-cross-origin referrer policy.
-  void _activateEmbedFallback(String videoId) {
+  /// Chromeless YouTube IFrame API (controls=0, no YouTube UI) driven 100% by
+  /// our custom iPhone iOS 27 Liquid Glass HUD via JavaScriptChannel.
+  void _activateChromelessGlassBridge(String videoId) {
     final html = '''
 <!DOCTYPE html>
 <html>
@@ -199,16 +247,69 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body { width: 100%; height: 100%; background: #000; overflow: hidden; }
-    iframe { width: 100%; height: 100%; border: 0; }
+    #player { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   </style>
 </head>
 <body>
-  <iframe
-    src="https://www.youtube-nocookie.com/embed/$videoId?autoplay=1&rel=0&playsinline=1&modestbranding=1&fs=1"
-    referrerpolicy="strict-origin-when-cross-origin"
-    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-    allowfullscreen>
-  </iframe>
+  <div id="player"></div>
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <script>
+    var player;
+    var timer;
+    function onYouTubeIframeAPIReady() {
+      player = new YT.Player('player', {
+        width: '100%',
+        height: '100%',
+        videoId: '$videoId',
+        host: 'https://www.youtube-nocookie.com',
+        playerVars: {
+          autoplay: 1,
+          controls: 0,
+          disablekb: 1,
+          fs: 0,
+          rel: 0,
+          iv_load_policy: 3,
+          modestbranding: 1,
+          playsinline: 1
+        },
+        events: {
+          onReady: function(e) {
+            try {
+              e.target.setPlaybackRate($_speed);
+              if (${_muted ? 'true' : 'false'}) e.target.mute();
+              e.target.playVideo();
+            } catch(_) {}
+            if (timer) clearInterval(timer);
+            timer = setInterval(reportState, 300);
+            reportState();
+          },
+          onStateChange: function() { reportState(); }
+        }
+      });
+    }
+    function reportState() {
+      if (!player || typeof player.getCurrentTime !== 'function') return;
+      try {
+        var st = player.getPlayerState();
+        var payload = JSON.stringify({
+          pos: Math.floor((player.getCurrentTime() || 0) * 1000),
+          dur: Math.floor((player.getDuration() || 0) * 1000),
+          playing: st === 1,
+          buffering: st === 3 || st === -1
+        });
+        if (window.MasarBridge) MasarBridge.postMessage(payload);
+      } catch(_) {}
+    }
+    window.masarPlay = function() { if (player && player.playVideo) player.playVideo(); };
+    window.masarPause = function() { if (player && player.pauseVideo) player.pauseVideo(); };
+    window.masarSeek = function(sec) { if (player && player.seekTo) player.seekTo(sec, true); };
+    window.masarRate = function(r) { if (player && player.setPlaybackRate) player.setPlaybackRate(r); };
+    window.masarMute = function(m) {
+      if (!player) return;
+      if (m && player.mute) player.mute();
+      else if (!m && player.unMute) player.unMute();
+    };
+  </script>
 </body>
 </html>
 ''';
@@ -218,6 +319,30 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
       ..setBackgroundColor(Colors.black)
       ..setUserAgent(
         'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36',
+      )
+      ..addJavaScriptChannel(
+        'MasarBridge',
+        onMessageReceived: (msg) {
+          if (!mounted) return;
+          try {
+            final data = jsonDecode(msg.message) as Map<String, dynamic>;
+            final posMs = (data['pos'] as num?)?.toInt() ?? 0;
+            final durMs = (data['dur'] as num?)?.toInt() ?? 0;
+            final playing = data['playing'] as bool? ?? false;
+            final buffering = data['buffering'] as bool? ?? false;
+            setState(() {
+              if (!_isDraggingSlider) {
+                _position = Duration(milliseconds: posMs);
+              }
+              if (durMs > 0) {
+                _duration = Duration(milliseconds: durMs);
+              }
+              _isPlaying = playing;
+              _isBuffering = buffering;
+              _loadingVideo = false;
+            });
+          } catch (_) {}
+        },
       )
       ..setNavigationDelegate(
         NavigationDelegate(
@@ -235,22 +360,31 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
 
     if (!mounted) return;
     setState(() {
-      _embedCtrl = webCtrl;
-      _useEmbedFallback = true;
+      _bridgeCtrl = webCtrl;
+      _usingBridge = true;
       _loadingVideo = false;
-      _qualityLabel = 'HD';
+      _isBuffering = true;
+      _qualityLabel = 'HD Glass';
     });
+    _scheduleAutoHide();
   }
 
-  void _onVideoTick() {
-    if (!mounted) return;
-    setState(() {});
+  void _onExoTick() {
+    final c = _videoCtrl;
+    if (!mounted || c == null) return;
+    final val = c.value;
+    setState(() {
+      if (!_isDraggingSlider) _position = val.position;
+      _duration = val.duration;
+      _isPlaying = val.isPlaying;
+      _isBuffering = val.isBuffering;
+    });
   }
 
   void _scheduleAutoHide() {
     _hideControlsTimer?.cancel();
     _hideControlsTimer = Timer(const Duration(seconds: 4), () {
-      if (mounted && (_videoCtrl?.value.isPlaying ?? false)) {
+      if (mounted && _isPlaying && !_isDraggingSlider) {
         setState(() => _showControls = false);
       }
     });
@@ -262,9 +396,21 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
   }
 
   Future<void> _togglePlayPause() async {
+    Haptics.tap();
+    if (_usingBridge) {
+      if (_isPlaying) {
+        await _bridgeCtrl?.runJavaScript('window.masarPause();');
+        setState(() => _isPlaying = false);
+      } else {
+        await _bridgeCtrl?.runJavaScript('window.masarPlay();');
+        setState(() => _isPlaying = true);
+        _scheduleAutoHide();
+      }
+      return;
+    }
+
     final c = _videoCtrl;
     if (c == null || !c.value.isInitialized) return;
-    Haptics.tap();
     if (c.value.isPlaying) {
       await c.pause();
     } else {
@@ -274,32 +420,58 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
     if (mounted) setState(() {});
   }
 
-  Future<void> _seekRelative(int seconds) async {
-    final c = _videoCtrl;
-    if (c == null || !c.value.isInitialized) return;
-    Haptics.light();
-    final target = c.value.position + Duration(seconds: seconds);
+  Future<void> _seekTo(Duration target) async {
+    final maxDur = _duration.inMilliseconds > 0
+        ? _duration
+        : const Duration(hours: 10);
     final clamped = target < Duration.zero
         ? Duration.zero
-        : (target > c.value.duration ? c.value.duration : target);
-    await c.seekTo(clamped);
+        : (target > maxDur ? maxDur : target);
+    setState(() => _position = clamped);
+    if (_usingBridge) {
+      await _bridgeCtrl
+          ?.runJavaScript('window.masarSeek(${clamped.inMilliseconds / 1000});');
+    } else {
+      await _videoCtrl?.seekTo(clamped);
+    }
     _scheduleAutoHide();
+  }
+
+  Future<void> _seekRelative(int seconds) async {
+    Haptics.light();
+    _seekFlashTimer?.cancel();
+    setState(() {
+      _seekFlashLabel = seconds > 0 ? '+${seconds}s' : '${seconds}s';
+    });
+    _seekFlashTimer = Timer(const Duration(milliseconds: 650), () {
+      if (mounted) setState(() => _seekFlashLabel = null);
+    });
+    await _seekTo(_position + Duration(seconds: seconds));
   }
 
   Future<void> _cycleSpeed() async {
     const speeds = [0.75, 1.0, 1.25, 1.5, 2.0];
-    final nextIdx = (speeds.indexOf(_speed) + 1) % speeds.length;
-    final next = speeds[nextIdx];
+    final next = speeds[(speeds.indexOf(_speed) + 1) % speeds.length];
     Haptics.tap();
     setState(() => _speed = next);
-    await _videoCtrl?.setPlaybackSpeed(next);
+    if (_usingBridge) {
+      await _bridgeCtrl?.runJavaScript('window.masarRate($next);');
+    } else {
+      await _videoCtrl?.setPlaybackSpeed(next);
+    }
     _scheduleAutoHide();
   }
 
   Future<void> _toggleMute() async {
     Haptics.tap();
     setState(() => _muted = !_muted);
-    await _videoCtrl?.setVolume(_muted ? 0.0 : 1.0);
+    if (_usingBridge) {
+      await _bridgeCtrl
+          ?.runJavaScript('window.masarMute(${_muted ? 'true' : 'false'});');
+    } else {
+      await _videoCtrl?.setVolume(_muted ? 0.0 : 1.0);
+    }
+    _scheduleAutoHide();
   }
 
   Future<void> _toggleFullscreen() async {
@@ -338,6 +510,64 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
     return h > 0 ? '$h:$m:$s' : '$m:$s';
   }
 
+  Widget _glassPill({
+    required Widget child,
+    EdgeInsetsGeometry padding =
+        const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+    double radius = 999,
+    VoidCallback? onTap,
+  }) {
+    final body = ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        child: Container(
+          padding: padding,
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.42),
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.22),
+              width: 0.9,
+            ),
+          ),
+          child: child,
+        ),
+      ),
+    );
+    return onTap == null ? body : GestureDetector(onTap: onTap, child: body);
+  }
+
+  Widget _glassCircle({
+    required Widget child,
+    required double size,
+    required VoidCallback onTap,
+    Color? tint,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: ClipOval(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: Container(
+            width: size,
+            height: size,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: (tint ?? Colors.black).withValues(alpha: tint != null ? 0.62 : 0.44),
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.28),
+                width: 1.0,
+              ),
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildPlayerSurface() {
     if (_loadingVideo) {
       return Container(
@@ -349,7 +579,7 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
             CircularProgressIndicator(color: widget.accent),
             const SizedBox(height: 12),
             const Text(
-              'جاري تجهيز المشغل الأصلي...',
+              'جاري تجهيز مشغل Liquid Glass...',
               style: TextStyle(color: Colors.white70, fontSize: 13),
             ),
           ],
@@ -357,229 +587,244 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
       );
     }
 
-    if (_useEmbedFallback && _embedCtrl != null) {
-      return Stack(
-        children: [
-          Positioned.fill(child: WebViewWidget(controller: _embedCtrl!)),
-          Positioned(
-            top: 8,
-            left: 8,
-            child: GestureDetector(
-              onTap: _toggleFullscreen,
-              child: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.65),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  _isFullscreen
-                      ? CupertinoIcons.fullscreen_exit
-                      : CupertinoIcons.fullscreen,
-                  color: Colors.white,
-                  size: 18,
-                ),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
+    final durMs = _duration.inMilliseconds.clamp(1, 999999999);
+    final posMs = _isDraggingSlider
+        ? _dragSliderMs.round().clamp(0, durMs)
+        : _position.inMilliseconds.clamp(0, durMs);
 
-    final ctrl = _videoCtrl;
-    if (ctrl == null || !ctrl.value.isInitialized) {
-      return Container(
-        color: Colors.black,
-        alignment: Alignment.center,
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(CupertinoIcons.exclamationmark_triangle,
-                color: Colors.amber, size: 32),
-            const SizedBox(height: 10),
-            Text(
-              _statusNote ?? 'تعذر تشغيل البث المباشر.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white70, fontSize: 13),
-            ),
-            if (_currentVideo != null) ...[
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: () =>
-                    _activateEmbedFallback(_currentVideo!.videoId),
-                child: const Text('تشغيل بالمشغّل البديل'),
-              ),
-            ],
-          ],
+    Widget videoLayer;
+    if (_usingBridge && _bridgeCtrl != null) {
+      videoLayer = IgnorePointer(
+        ignoring: true,
+        child: WebViewWidget(controller: _bridgeCtrl!),
+      );
+    } else if (_videoCtrl != null && _videoCtrl!.value.isInitialized) {
+      final ar = _videoCtrl!.value.aspectRatio;
+      videoLayer = Center(
+        child: AspectRatio(
+          aspectRatio: ar > 0 ? ar : 16 / 9,
+          child: VideoPlayer(_videoCtrl!),
         ),
       );
+    } else {
+      videoLayer = const Center(
+        child: Icon(CupertinoIcons.play_rectangle, color: Colors.white38, size: 42),
+      );
     }
 
-    final val = ctrl.value;
-    final durMs = val.duration.inMilliseconds.clamp(1, 999999999);
-    final posMs = val.position.inMilliseconds.clamp(0, durMs);
+    return Container(
+      color: Colors.black,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          videoLayer,
 
-    return GestureDetector(
-      onTap: _toggleControls,
-      child: Container(
-        color: Colors.black,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
+          // iPhone-style tap & double-tap gesture zones
+          Row(
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: _toggleControls,
+                  onDoubleTap: () => _seekRelative(-10),
+                ),
+              ),
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: _toggleControls,
+                  onDoubleTap: () => _seekRelative(10),
+                ),
+              ),
+            ],
+          ),
+
+          if (_isBuffering)
             Center(
-              child: AspectRatio(
-                aspectRatio: val.aspectRatio > 0 ? val.aspectRatio : 16 / 9,
-                child: VideoPlayer(ctrl),
+              child: _glassCircle(
+                size: 52,
+                onTap: () {},
+                child: SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    color: widget.accent,
+                  ),
+                ),
               ),
             ),
-            if (val.isBuffering)
-              CircularProgressIndicator(color: widget.accent),
-            AnimatedOpacity(
-              opacity: _showControls ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 180),
-              child: IgnorePointer(
-                ignoring: !_showControls,
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.black.withValues(alpha: 0.65),
-                        Colors.black.withValues(alpha: 0.12),
-                        Colors.black.withValues(alpha: 0.80),
-                      ],
-                    ),
+
+          if (_seekFlashLabel != null)
+            Center(
+              child: _glassPill(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Text(
+                  _seekFlashLabel!,
+                  textDirection: TextDirection.ltr,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
                   ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
-                        child: Row(
-                          children: [
-                            if (_isFullscreen)
-                              IconButton(
-                                onPressed: _toggleFullscreen,
-                                icon: const Icon(CupertinoIcons.chevron_right,
-                                    color: Colors.white, size: 20),
-                              ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: widget.accent.withValues(alpha: 0.88),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                _qualityLabel,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
+                ),
+              ),
+            ),
+
+          // Custom iPhone iOS 27 Liquid Glass HUD
+          AnimatedOpacity(
+            opacity: _showControls ? 1.0 : 0.0,
+            duration: const Duration(milliseconds: 200),
+            child: IgnorePointer(
+              ignoring: !_showControls,
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withValues(alpha: 0.55),
+                      Colors.transparent,
+                      Colors.black.withValues(alpha: 0.68),
+                    ],
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    // Top Floating Glass Pills
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                      child: Row(
+                        children: [
+                          if (_isFullscreen) ...[
+                            _glassCircle(
+                              size: 36,
+                              onTap: _toggleFullscreen,
+                              child: const Icon(CupertinoIcons.chevron_right,
+                                  color: Colors.white, size: 18),
                             ),
-                            const Spacer(),
-                            GestureDetector(
-                              onTap: _cycleSpeed,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 9, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.18),
-                                  borderRadius: BorderRadius.circular(8),
+                            const SizedBox(width: 8),
+                          ],
+                          _glassPill(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 5),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 7,
+                                  height: 7,
+                                  decoration: BoxDecoration(
+                                    color: widget.accent,
+                                    shape: BoxShape.circle,
+                                  ),
                                 ),
-                                child: Text(
-                                  '${_speed}x',
+                                const SizedBox(width: 6),
+                                Text(
+                                  _qualityLabel,
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 11.5,
+                                    fontSize: 11,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
-                              ),
+                              ],
                             ),
-                            const SizedBox(width: 6),
-                            IconButton(
-                              onPressed: _toggleMute,
-                              icon: Icon(
-                                _muted
-                                    ? CupertinoIcons.volume_off
-                                    : CupertinoIcons.volume_up,
+                          ),
+                          const Spacer(),
+                          _glassPill(
+                            onTap: _cycleSpeed,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 11, vertical: 5),
+                            child: Text(
+                              '${_speed}x',
+                              textDirection: TextDirection.ltr,
+                              style: const TextStyle(
                                 color: Colors.white,
-                                size: 19,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
-                            if (_currentVideo != null)
-                              IconButton(
-                                tooltip: 'مشغل HD البديل',
-                                onPressed: () => _activateEmbedFallback(
-                                    _currentVideo!.videoId),
-                                icon: const Icon(CupertinoIcons.tv,
-                                    color: Colors.white70, size: 18),
-                              ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(width: 8),
+                          _glassCircle(
+                            size: 34,
+                            onTap: _toggleMute,
+                            child: Icon(
+                              _muted
+                                  ? CupertinoIcons.volume_off
+                                  : CupertinoIcons.volume_up,
+                              color: Colors.white,
+                              size: 16,
+                            ),
+                          ),
+                        ],
                       ),
-                      Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            IconButton(
-                              onPressed: () => _seekRelative(-10),
-                              icon: const Icon(CupertinoIcons.gobackward_10,
-                                  color: Colors.white, size: 28),
+                    ),
+
+                    // Center Frosted Glass Transport Orbs
+                    Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          _glassCircle(
+                            size: 44,
+                            onTap: () => _seekRelative(-10),
+                            child: const Icon(CupertinoIcons.gobackward_10,
+                                color: Colors.white, size: 22),
+                          ),
+                          const SizedBox(width: 24),
+                          _glassCircle(
+                            size: 58,
+                            tint: widget.accent,
+                            onTap: _togglePlayPause,
+                            child: Icon(
+                              _isPlaying
+                                  ? CupertinoIcons.pause_fill
+                                  : CupertinoIcons.play_fill,
+                              color: Colors.white,
+                              size: 26,
                             ),
-                            const SizedBox(width: 22),
-                            GestureDetector(
-                              onTap: _togglePlayPause,
-                              child: Container(
-                                width: 54,
-                                height: 54,
-                                decoration: BoxDecoration(
-                                  color: widget.accent.withValues(alpha: 0.92),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(
-                                  val.isPlaying
-                                      ? CupertinoIcons.pause_fill
-                                      : CupertinoIcons.play_fill,
-                                  color: Colors.white,
-                                  size: 26,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 22),
-                            IconButton(
-                              onPressed: () => _seekRelative(10),
-                              icon: const Icon(CupertinoIcons.goforward_10,
-                                  color: Colors.white, size: 28),
-                            ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(width: 24),
+                          _glassCircle(
+                            size: 44,
+                            onTap: () => _seekRelative(10),
+                            child: const Icon(CupertinoIcons.goforward_10,
+                                color: Colors.white, size: 22),
+                          ),
+                        ],
                       ),
-                      Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 0, 8, 6),
+                    ),
+
+                    // Bottom Floating Liquid Glass Scrubber Capsule
+                    Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                        child: _glassPill(
+                          radius: 22,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 3),
                           child: Row(
                             children: [
                               Text(
-                                _fmt(val.position),
+                                _fmt(Duration(milliseconds: posMs)),
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 11.5,
+                                  fontSize: 11,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
                               Expanded(
                                 child: SliderTheme(
                                   data: SliderTheme.of(context).copyWith(
-                                    trackHeight: 3.2,
+                                    trackHeight: 3.5,
+                                    overlayShape: const RoundSliderOverlayShape(
+                                        overlayRadius: 12),
                                     thumbShape: const RoundSliderThumbShape(
                                         enabledThumbRadius: 6),
                                   ),
@@ -587,44 +832,55 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
                                     value: posMs.toDouble(),
                                     min: 0,
                                     max: durMs.toDouble(),
-                                    activeColor: widget.accent,
+                                    activeColor: Colors.white,
                                     inactiveColor:
                                         Colors.white.withValues(alpha: 0.28),
+                                    onChangeStart: (v) {
+                                      _hideControlsTimer?.cancel();
+                                      setState(() {
+                                        _isDraggingSlider = true;
+                                        _dragSliderMs = v;
+                                      });
+                                    },
                                     onChanged: (v) {
-                                      ctrl.seekTo(
-                                          Duration(milliseconds: v.round()));
+                                      setState(() => _dragSliderMs = v);
+                                    },
+                                    onChangeEnd: (v) {
+                                      setState(() => _isDraggingSlider = false);
+                                      _seekTo(Duration(milliseconds: v.round()));
                                     },
                                   ),
                                 ),
                               ),
                               Text(
-                                _fmt(val.duration),
+                                _fmt(_duration),
                                 style: const TextStyle(
                                   color: Colors.white70,
-                                  fontSize: 11.5,
+                                  fontSize: 11,
                                 ),
                               ),
-                              IconButton(
-                                onPressed: _toggleFullscreen,
-                                icon: Icon(
+                              const SizedBox(width: 6),
+                              GestureDetector(
+                                onTap: _toggleFullscreen,
+                                child: Icon(
                                   _isFullscreen
                                       ? CupertinoIcons.fullscreen_exit
                                       : CupertinoIcons.fullscreen,
                                   color: Colors.white,
-                                  size: 19,
+                                  size: 18,
                                 ),
                               ),
                             ],
                           ),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -730,14 +986,14 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
             child: Row(
               children: [
                 Text(
-                  'فيديوهات الشرح (${_queue.length})',
+                  'فيديوهات الشرح بالترتيب (${_queue.length})',
                   style: const TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 const Spacer(),
-                if (_loadingQueue)
+                if (_loadingQueue || _loadingMoreQueue)
                   SizedBox(
                     width: 14,
                     height: 14,
@@ -751,10 +1007,22 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
           ),
           Expanded(
             child: ListView.builder(
+              controller: _queueScrollCtrl,
               physics: AppTheme.smoothPhysics,
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-              itemCount: _queue.length,
+              itemCount: _queue.length + (_loadingMoreQueue ? 1 : 0),
               itemBuilder: (_, idx) {
+                if (idx >= _queue.length) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: widget.accent,
+                      ),
+                    ),
+                  );
+                }
                 final v = _queue[idx];
                 final isPlayingNow = _currentVideo?.videoId == v.videoId;
                 return Padding(
@@ -789,6 +1057,29 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
                                     ),
                                   ),
                                 ),
+                                if (v.episodeNumber != null)
+                                  Positioned(
+                                    top: 4,
+                                    right: 4,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 5, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: widget.accent
+                                            .withValues(alpha: 0.90),
+                                        borderRadius: BorderRadius.circular(5),
+                                      ),
+                                      child: Text(
+                                        '#${v.episodeNumber}',
+                                        textDirection: TextDirection.ltr,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 9.5,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 Positioned(
                                   bottom: 4,
                                   left: 4,

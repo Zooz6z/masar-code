@@ -74,6 +74,17 @@ class TrackLesson {
         videoUrl: json['videoUrl'] as String? ?? '',
         practiceUrl: json['practiceUrl'] as String? ?? '',
       );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'duration': duration,
+        'summary': summary,
+        'keyPoints': keyPoints,
+        'codePreview': codePreview,
+        'videoUrl': videoUrl,
+        'practiceUrl': practiceUrl,
+      };
 }
 
 class TrackModule {
@@ -97,6 +108,13 @@ class TrackModule {
             .map((e) => TrackLesson.fromJson(e as Map<String, dynamic>))
             .toList(),
       );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'subtitle': subtitle,
+        'lessons': lessons.map((e) => e.toJson()).toList(),
+      };
 }
 
 class LearningTrack {
@@ -207,6 +225,25 @@ class LearningTrack {
             .map((e) => TrackModule.fromJson(e as Map<String, dynamic>))
             .toList(),
       );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'shortName': shortName,
+        'category': category,
+        'level': level,
+        'durationWeeks': durationWeeks,
+        'accentHex': accentHex,
+        'secondaryHex': secondaryHex,
+        'icon': icon,
+        'roadmapSlug': roadmapSlug,
+        'tagline': tagline,
+        'overview': overview,
+        'outcomes': outcomes,
+        'aiRole': aiRole,
+        'resources': resources.map((e) => e.toJson()).toList(),
+        'modules': modules.map((e) => e.toJson()).toList(),
+      };
 }
 
 class ChatMessage {
@@ -233,7 +270,7 @@ class AiProviderSettings {
     this.providerType = 'gemini',
     this.apiKey = '',
     this.baseUrl = 'https://generativelanguage.googleapis.com/v1beta',
-    this.model = 'gemini-2.5-flash',
+    this.model = 'gemini-3.5-flash-lite',
   });
 }
 

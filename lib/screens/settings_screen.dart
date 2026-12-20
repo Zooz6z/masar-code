@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/track_models.dart';
+import '../services/ai_mentor_service.dart';
 import '../services/haptics_service.dart';
 import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 
 class SettingsScreen extends StatefulWidget {
+  final ScrollController? scrollController;
   final LearningTrack activeTrack;
   final Set<String> completedLessons;
   final bool isDark;
@@ -19,6 +21,7 @@ class SettingsScreen extends StatefulWidget {
 
   const SettingsScreen({
     super.key,
+    this.scrollController,
     required this.activeTrack,
     required this.completedLessons,
     required this.isDark,
@@ -34,10 +37,16 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  final AiMentorService _aiService = AiMentorService();
   late TextEditingController _apiKeyCtrl;
   late TextEditingController _baseUrlCtrl;
   late TextEditingController _modelCtrl;
   late String _providerType;
+
+  bool _fetchingModels = false;
+  bool _testingModel = false;
+  List<String> _fetchedModels = const [];
+  ModelTestResult? _lastTest;
 
   @override
   void initState() {
@@ -56,6 +65,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.dispose();
   }
 
+  AiProviderSettings _currentDraftSettings() => AiProviderSettings(
+        providerType: _providerType,
+        apiKey: _apiKeyCtrl.text.trim(),
+        baseUrl: _baseUrlCtrl.text.trim(),
+        model: _modelCtrl.text.trim(),
+      );
+
   Future<void> _openUrl(String url) async {
     Haptics.light();
     final uri = Uri.tryParse(url);
@@ -67,20 +83,184 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _saveAi() {
     Haptics.medium();
     FocusScope.of(context).unfocus();
-    widget.onUpdateAiSettings(
-      AiProviderSettings(
-        providerType: _providerType,
-        apiKey: _apiKeyCtrl.text.trim(),
-        baseUrl: _baseUrlCtrl.text.trim(),
-        model: _modelCtrl.text.trim(),
-      ),
-    );
+    widget.onUpdateAiSettings(_currentDraftSettings());
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('تم حفظ إعدادات المدرب الذكي بنجاح'),
         behavior: SnackBarBehavior.floating,
       ),
     );
+  }
+
+  Future<void> _fetchModels() async {
+    Haptics.light();
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _fetchingModels = true;
+      _lastTest = null;
+    });
+    try {
+      final models =
+          await _aiService.fetchAvailableModels(_currentDraftSettings());
+      if (!mounted) return;
+      setState(() {
+        _fetchedModels = models;
+        _fetchingModels = false;
+      });
+      if (models.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('لم يتم العثور على موديلات لهذا المفتاح.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+      _showModelPickerSheet(models);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _fetchingModels = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  void _showModelPickerSheet(List<String> models) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = widget.activeTrack.accentColor;
+    String search = '';
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: isDark ? AppTheme.darkSurface : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final visible = search.trim().isEmpty
+              ? models
+              : models
+                  .where(
+                    (m) => m.toLowerCase().contains(search.toLowerCase()),
+                  )
+                  .toList();
+
+          return DraggableScrollableSheet(
+            expand: false,
+            initialChildSize: 0.72,
+            minChildSize: 0.45,
+            maxChildSize: 0.92,
+            builder: (_, scrollCtrl) => Column(
+              children: [
+                const SizedBox(height: 10),
+                Container(
+                  width: 42,
+                  height: 4.5,
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white24 : Colors.black12,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'اختر الموديل المتاح (${models.length})',
+                        style: const TextStyle(
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        onChanged: (v) => setSheetState(() => search = v),
+                        decoration: InputDecoration(
+                          hintText: 'ابحث باسم الموديل...',
+                          prefixIcon:
+                              const Icon(CupertinoIcons.search, size: 18),
+                          isDense: true,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: ListView.builder(
+                    controller: scrollCtrl,
+                    physics: AppTheme.smoothPhysics,
+                    padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
+                    itemCount: visible.length,
+                    itemBuilder: (_, idx) {
+                      final m = visible[idx];
+                      final isSelected = m == _modelCtrl.text.trim();
+                      return ListTile(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        leading: Icon(
+                          isSelected
+                              ? CupertinoIcons.check_mark_circled_solid
+                              : CupertinoIcons.sparkles,
+                          color: isSelected ? accent : null,
+                          size: 20,
+                        ),
+                        title: Text(
+                          m,
+                          textDirection: TextDirection.ltr,
+                          style: TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 13.5,
+                            fontWeight:
+                                isSelected ? FontWeight.w800 : FontWeight.w600,
+                          ),
+                        ),
+                        onTap: () {
+                          Haptics.medium();
+                          setState(() => _modelCtrl.text = m);
+                          widget.onUpdateAiSettings(_currentDraftSettings());
+                          Navigator.of(ctx).pop();
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _testModel() async {
+    Haptics.medium();
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _testingModel = true;
+      _lastTest = null;
+    });
+    final draft = _currentDraftSettings();
+    final result = await _aiService.testConnection(draft);
+    if (!mounted) return;
+    setState(() {
+      _testingModel = false;
+      _lastTest = result;
+    });
+    if (result.success) {
+      Haptics.heavy();
+      widget.onUpdateAiSettings(draft);
+    }
   }
 
   Future<void> _pickTime() async {
@@ -110,6 +290,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       onTap: () => FocusScope.of(context).unfocus(),
       behavior: HitTestBehavior.translucent,
       child: ListView(
+        controller: widget.scrollController,
         physics: AppTheme.smoothPhysics,
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: EdgeInsets.fromLTRB(
@@ -168,6 +349,183 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     Haptics.tap();
                     widget.onToggleDarkMode(v);
                   },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // AI Provider Card (with Fetch Models + Live Test)
+          CleanCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'إعدادات المدرب الذكي (AI API)',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 10),
+                SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(value: 'gemini', label: Text('Gemini')),
+                    ButtonSegment(
+                        value: 'openai', label: Text('OpenAI / Custom')),
+                  ],
+                  selected: {_providerType},
+                  onSelectionChanged: (s) {
+                    Haptics.tap();
+                    final next = s.first;
+                    setState(() {
+                      _providerType = next;
+                      _lastTest = null;
+                      if (next == 'gemini') {
+                        _baseUrlCtrl.text =
+                            'https://generativelanguage.googleapis.com/v1beta';
+                        _modelCtrl.text = 'gemini-3.5-flash-lite';
+                      } else {
+                        _baseUrlCtrl.text = 'https://api.openai.com/v1';
+                        _modelCtrl.text = 'gpt-4o-mini';
+                      }
+                    });
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _apiKeyCtrl,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'API Key',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _baseUrlCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Base URL',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _modelCtrl,
+                  decoration: InputDecoration(
+                    labelText: 'Model Name',
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                    suffixIcon: _fetchedModels.isNotEmpty
+                        ? IconButton(
+                            onPressed: () =>
+                                _showModelPickerSheet(_fetchedModels),
+                            icon: const Icon(CupertinoIcons.chevron_down),
+                          )
+                        : null,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _fetchingModels ? null : _fetchModels,
+                        icon: _fetchingModels
+                            ? const SizedBox(
+                                width: 15,
+                                height: 15,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(CupertinoIcons.cloud_download,
+                                size: 16),
+                        label: const Text(
+                          'جلب الموديلات',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _testingModel ? null : _testModel,
+                        icon: _testingModel
+                            ? const SizedBox(
+                                width: 15,
+                                height: 15,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(CupertinoIcons.bolt_circle, size: 16),
+                        label: const Text(
+                          'تجربة الموديل',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (_lastTest != null) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(11),
+                    decoration: BoxDecoration(
+                      color: (_lastTest!.success
+                              ? const Color(0xFF10B981)
+                              : const Color(0xFFEF4444))
+                          .withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: (_lastTest!.success
+                                ? const Color(0xFF10B981)
+                                : const Color(0xFFEF4444))
+                            .withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          _lastTest!.success
+                              ? CupertinoIcons.check_mark_circled_solid
+                              : CupertinoIcons.xmark_circle_fill,
+                          size: 18,
+                          color: _lastTest!.success
+                              ? const Color(0xFF10B981)
+                              : const Color(0xFFEF4444),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _lastTest!.success
+                                ? '${_lastTest!.message} (${_lastTest!.latencyMs}ms)'
+                                : _lastTest!.message,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: accent,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    onPressed: _saveAi,
+                    icon: const Icon(CupertinoIcons.checkmark_alt, size: 17),
+                    label: const Text(
+                      'حفظ إعدادات الـ AI',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -289,89 +647,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 14),
 
-          // AI Provider Card
-          CleanCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'إعدادات المدرب الذكي (AI API)',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 10),
-                SegmentedButton<String>(
-                  segments: const [
-                    ButtonSegment(value: 'gemini', label: Text('Gemini')),
-                    ButtonSegment(
-                        value: 'openai', label: Text('OpenAI / Custom')),
-                  ],
-                  selected: {_providerType},
-                  onSelectionChanged: (s) {
-                    Haptics.tap();
-                    final next = s.first;
-                    setState(() {
-                      _providerType = next;
-                      if (next == 'gemini') {
-                        _baseUrlCtrl.text =
-                            'https://generativelanguage.googleapis.com/v1beta';
-                        _modelCtrl.text = 'gemini-2.5-flash';
-                      } else {
-                        _baseUrlCtrl.text = 'https://api.openai.com/v1';
-                        _modelCtrl.text = 'gpt-4o-mini';
-                      }
-                    });
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _apiKeyCtrl,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'API Key',
-                    border: OutlineInputBorder(),
-                    isDense: true,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _baseUrlCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Base URL',
-                    border: OutlineInputBorder(),
-                    isDense: true,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _modelCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Model Name',
-                    border: OutlineInputBorder(),
-                    isDense: true,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: accent,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    onPressed: _saveAi,
-                    icon: const Icon(CupertinoIcons.checkmark_alt, size: 17),
-                    label: const Text(
-                      'حفظ إعدادات الـ AI',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-
           // About Developer Card
           CleanCard(
             borderColor: accent.withValues(alpha: 0.35),
@@ -421,7 +696,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                           ),
                           Text(
-                            'مسار كود • الإصدار v3.0.0',
+                            'مسار كود • الإصدار v3.3.0',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -435,7 +710,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'تطبيق "مسار كود" منصة عربية متكاملة لتعلم البرمجة والمسابقات البرمجية (ECPC / ACPC / ICPC / Codeforces / LeetCode) بتصميم زجاجي انسيابي ومدرب ذكاء اصطناعي تفاعلي.',
+                  'تطبيق "مسار كود" منصة عربية متكاملة لتعلم البرمجة والمسابقات البرمجية بتصميم Liquid Glass انسيابي، ومشغّل فيديو داخلي، وربط مباشر بـ roadmap.sh و Codeforces API، ومدرب ذكاء اصطناعي تفاعلي.',
                   style: TextStyle(
                     fontSize: 13,
                     height: 1.55,

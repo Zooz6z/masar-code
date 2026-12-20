@@ -44,7 +44,7 @@ class AppTheme {
 }
 
 /// Luminous pearl-frost ambient backdrop in Light Mode and obsidian depth in Dark Mode
-/// so iOS 27 frosted glass refraction visibly pops behind floating chrome.
+/// tuned for iOS 27 Liquid Glass optical refraction at 120Hz.
 class AmbientTrackBackdrop extends StatelessWidget {
   final Color accent;
   final Color secondary;
@@ -62,7 +62,7 @@ class AmbientTrackBackdrop extends StatelessWidget {
     final base = isDark ? AppTheme.darkCanvas : AppTheme.lightCanvas;
     return RepaintBoundary(
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 500),
+        duration: const Duration(milliseconds: 420),
         curve: Curves.easeOutCubic,
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -71,9 +71,9 @@ class AmbientTrackBackdrop extends StatelessWidget {
             colors: isDark
                 ? [base, const Color(0xFF0B101A), base]
                 : [
-                    const Color(0xFFF4F7FC),
+                    const Color(0xFFF5F8FD),
                     const Color(0xFFEAF0FA),
-                    const Color(0xFFF2F5FB),
+                    const Color(0xFFF1F5FC),
                   ],
           ),
         ),
@@ -83,15 +83,14 @@ class AmbientTrackBackdrop extends StatelessWidget {
             Positioned(
               top: -110,
               right: -70,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 520),
-                width: 340,
-                height: 340,
+              child: Container(
+                width: 320,
+                height: 320,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
                     colors: [
-                      accent.withValues(alpha: isDark ? 0.28 : 0.24),
+                      accent.withValues(alpha: isDark ? 0.26 : 0.22),
                       accent.withValues(alpha: 0.0),
                     ],
                   ),
@@ -99,36 +98,16 @@ class AmbientTrackBackdrop extends StatelessWidget {
               ),
             ),
             Positioned(
-              top: 220,
-              left: -100,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 520),
-                width: 280,
-                height: 280,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      (isDark ? secondary : const Color(0xFF38BDF8))
-                          .withValues(alpha: isDark ? 0.14 : 0.16),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: -130,
+              bottom: -120,
               left: -60,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 520),
-                width: 360,
-                height: 360,
+              child: Container(
+                width: 340,
+                height: 340,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
                     colors: [
-                      secondary.withValues(alpha: isDark ? 0.22 : 0.18),
+                      secondary.withValues(alpha: isDark ? 0.20 : 0.16),
                       secondary.withValues(alpha: 0.0),
                     ],
                   ),
@@ -142,6 +121,7 @@ class AmbientTrackBackdrop extends StatelessWidget {
   }
 }
 
+/// Lightweight 120Hz iOS Frosted Glass card with subtle specular top rim.
 class CleanCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -159,26 +139,35 @@ class CleanCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark
-        ? AppTheme.darkSurface.withValues(alpha: 0.88)
-        : Colors.white.withValues(alpha: 0.86);
     final border = borderColor ??
         (isDark
-            ? Colors.white.withValues(alpha: 0.09)
-            : Colors.white.withValues(alpha: 0.92));
+            ? Colors.white.withValues(alpha: 0.11)
+            : Colors.white.withValues(alpha: 0.95));
 
     final box = Container(
       decoration: BoxDecoration(
-        color: bg,
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: isDark
+              ? [
+                  AppTheme.darkSurfaceElevated.withValues(alpha: 0.84),
+                  AppTheme.darkSurface.withValues(alpha: 0.90),
+                ]
+              : [
+                  Colors.white.withValues(alpha: 0.92),
+                  const Color(0xFFF8FAFE).withValues(alpha: 0.84),
+                ],
+        ),
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: border, width: 1.1),
+        border: Border.all(color: border, width: 1.05),
         boxShadow: [
           BoxShadow(
             color: isDark
-                ? Colors.black.withValues(alpha: 0.26)
-                : const Color(0xFF0F172A).withValues(alpha: 0.05),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+                ? Colors.black.withValues(alpha: 0.22)
+                : const Color(0xFF0F172A).withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
         ],
       ),

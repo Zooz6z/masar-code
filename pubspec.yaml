@@ -1,7 +1,7 @@
 name: masar_code
 description: Masar Code - Multi-track Programming & ECPC/ACPC/ICPC Learning App with Optical Liquid Glass UI and AI Mentor.
 publish_to: 'none'
-version: 3.0.0+3
+version: 3.3.0+6
 
 environment:
   sdk: '>=3.5.0 <4.0.0'
@@ -12,10 +12,11 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   cupertino_icons: ^1.0.8
-  liquid_glass_widgets: ^1.17.3
+  liquid_glass_widgets: ^1.31.0
   shared_preferences: ^2.5.0
   http: ^1.3.0
   url_launcher: ^6.3.1
+  webview_flutter: ^4.14.1
   flutter_local_notifications: ^18.0.1
   timezone: ^0.10.0
 

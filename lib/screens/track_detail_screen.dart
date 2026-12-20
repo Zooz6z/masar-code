@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/track_models.dart';
 import '../services/haptics_service.dart';
 import '../theme/app_theme.dart';
+import 'in_app_player_screen.dart';
 
 class TrackDetailScreen extends StatefulWidget {
   final LearningTrack track;
@@ -46,6 +47,20 @@ class _TrackDetailScreenState extends State<TrackDetailScreen> {
     super.initState();
     _localCompleted = Set<String>.from(widget.completedLessons);
     _localIsActive = widget.isActiveTrack;
+  }
+
+  void _openInAppVideo(String title, String url) {
+    Haptics.light();
+    Navigator.of(context).push(
+      CupertinoPageRoute<void>(
+        builder: (_) => InAppPlayerScreen(
+          title: title,
+          url: url,
+          accent: widget.track.accentColor,
+          isDark: Theme.of(context).brightness == Brightness.dark,
+        ),
+      ),
+    );
   }
 
   Future<void> _openUrl(String url) async {
@@ -265,7 +280,10 @@ class _TrackDetailScreenState extends State<TrackDetailScreen> {
                             backgroundColor: const Color(0xFFEF4444),
                             foregroundColor: Colors.white,
                           ),
-                          onPressed: () => _openUrl(lesson.videoUrl),
+                          onPressed: () {
+                            Navigator.of(ctx).pop();
+                            _openInAppVideo(lesson.title, lesson.videoUrl);
+                          },
                           icon: const Icon(CupertinoIcons.play_fill, size: 15),
                           label: const Text('شاهد فيديو الشرح'),
                         ),
@@ -709,7 +727,7 @@ class _TrackDetailScreenState extends State<TrackDetailScreen> {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: CleanCard(
-                  onTap: () => _openUrl(res.url),
+                  onTap: () => isVideo ? _openInAppVideo(res.title, res.url) : _openUrl(res.url),
                   padding: const EdgeInsets.all(14),
                   child: Row(
                     children: [

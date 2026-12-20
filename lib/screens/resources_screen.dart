@@ -5,8 +5,10 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/track_models.dart';
 import '../services/haptics_service.dart';
 import '../theme/app_theme.dart';
+import 'in_app_player_screen.dart';
 
 class ResourcesScreen extends StatefulWidget {
+  final ScrollController? scrollController;
   final List<LearningTrack> tracks;
   final LearningTrack activeTrack;
   final List<TrackResource> customResources;
@@ -15,6 +17,7 @@ class ResourcesScreen extends StatefulWidget {
 
   const ResourcesScreen({
     super.key,
+    this.scrollController,
     required this.tracks,
     required this.activeTrack,
     required this.customResources,
@@ -29,6 +32,20 @@ class ResourcesScreen extends StatefulWidget {
 class _ResourcesScreenState extends State<ResourcesScreen> {
   String _filterTrackId = 'active';
   String _query = '';
+
+  void _openInAppVideo(String title, String url, Color accent) {
+    Haptics.light();
+    Navigator.of(context).push(
+      CupertinoPageRoute<void>(
+        builder: (_) => InAppPlayerScreen(
+          title: title,
+          url: url,
+          accent: accent,
+          isDark: Theme.of(context).brightness == Brightness.dark,
+        ),
+      ),
+    );
+  }
 
   Future<void> _openUrl(String url) async {
     Haptics.light();
@@ -154,6 +171,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
             .toList();
 
     return ListView(
+      controller: widget.scrollController,
       physics: AppTheme.smoothPhysics,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.fromLTRB(16, 114, 16, 118),
@@ -226,7 +244,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
             padding: const EdgeInsets.only(bottom: 10),
             child: CleanCard(
               padding: const EdgeInsets.all(14),
-              onTap: () => _openUrl(entry.res.url),
+              onTap: () => entry.res.type == 'youtube' ? _openInAppVideo(entry.res.title, entry.res.url, entry.color) : _openUrl(entry.res.url),
               child: Row(
                 children: [
                   Container(

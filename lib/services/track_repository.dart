@@ -20,6 +20,8 @@ class TrackRepository {
   static const _kNotifExamMode = 'notif_exam_mode_v1';
   static const _kNotifHour = 'notif_hour_v1';
   static const _kNotifMinute = 'notif_minute_v1';
+  static const _kMyTrackIds = 'my_track_ids_v32';
+  static const _kLiveAddedTracks = 'live_added_tracks_v32';
 
   Future<List<LearningTrack>> loadTracks() async {
     final raw = await rootBundle.loadString('assets/data/tracks.json');
@@ -108,7 +110,7 @@ class TrackRepository {
       apiKey: prefs.getString(_kAiApiKey) ?? '',
       baseUrl: prefs.getString(_kAiBaseUrl) ??
           'https://generativelanguage.googleapis.com/v1beta',
-      model: prefs.getString(_kAiModel) ?? 'gemini-2.5-flash',
+      model: prefs.getString(_kAiModel) ?? 'gemini-3.5-flash-lite',
     );
   }
 
@@ -127,6 +129,40 @@ class TrackRepository {
       examMode: prefs.getBool(_kNotifExamMode) ?? false,
       hour: prefs.getInt(_kNotifHour) ?? 20,
       minute: prefs.getInt(_kNotifMinute) ?? 0,
+    );
+  }
+
+  Future<Set<String>> loadMyTrackIds() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getStringList(_kMyTrackIds);
+    if (saved == null) return {'ecpc_2027', 'cpp_lang'};
+    return saved.toSet();
+  }
+
+  Future<void> saveMyTrackIds(Set<String> ids) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_kMyTrackIds, ids.toList());
+  }
+
+  Future<List<LearningTrack>> loadLiveAddedTracks() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_kLiveAddedTracks);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final list = jsonDecode(raw) as List<dynamic>;
+      return list
+          .map((e) => LearningTrack.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> saveLiveAddedTracks(List<LearningTrack> tracks) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _kLiveAddedTracks,
+      jsonEncode(tracks.map((e) => e.toJson()).toList()),
     );
   }
 

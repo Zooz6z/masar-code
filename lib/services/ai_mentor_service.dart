@@ -4,7 +4,163 @@ import 'package:http/http.dart' as http;
 
 import '../models/track_models.dart';
 
+class ModelTestResult {
+  final bool success;
+  final String message;
+  final int latencyMs;
+
+  const ModelTestResult({
+    required this.success,
+    required this.message,
+    required this.latencyMs,
+  });
+}
+
 class AiMentorService {
+  /// Fetches real available models from Gemini API or OpenAI-compatible API.
+  Future<List<String>> fetchAvailableModels(AiProviderSettings settings) async {
+    final key = settings.apiKey.trim();
+    if (key.isEmpty) {
+      throw Exception('أدخل مفتاح API أولاً لجلب الموديلات المتاحة.');
+    }
+    final base = settings.baseUrl.trim().replaceAll(RegExp(r'/$'), '');
+
+    if (settings.providerType == 'gemini') {
+      final uri = Uri.parse('$base/models?key=$key');
+      final res = await http.get(uri).timeout(const Duration(seconds: 20));
+      if (res.statusCode != 200) {
+        throw Exception('فشل جلب الموديلات من Gemini (كود ${res.statusCode}).');
+      }
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      final rawModels = data['models'] as List<dynamic>? ?? const [];
+      final ids = <String>[];
+      for (final item in rawModels) {
+        if (item is! Map<String, dynamic>) continue;
+        final methods = (item['supportedGenerationMethods'] as List<dynamic>? ??
+                const [])
+            .map((e) => e.toString())
+            .toList();
+        if (methods.isNotEmpty && !methods.contains('generateContent')) {
+          continue;
+        }
+        final rawName = (item['name'] as String? ?? '').trim();
+        final clean = rawName.replaceFirst('models/', '');
+        if (clean.isNotEmpty && !clean.contains('embedding')) {
+          ids.add(clean);
+        }
+      }
+      ids.sort();
+      return ids;
+    } else {
+      final uri = Uri.parse('$base/models');
+      final res = await http.get(
+        uri,
+        headers: {'Authorization': 'Bearer $key'},
+      ).timeout(const Duration(seconds: 20));
+      if (res.statusCode != 200) {
+        throw Exception('فشل جلب الموديلات (كود ${res.statusCode}).');
+      }
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      final rawModels = data['data'] as List<dynamic>? ?? const [];
+      final ids = rawModels
+          .whereType<Map<String, dynamic>>()
+          .map((m) => (m['id'] as String? ?? '').trim())
+          .where((id) => id.isNotEmpty)
+          .toList()
+        ..sort();
+      return ids;
+    }
+  }
+
+  /// Sends a live test prompt to verify API key, Base URL, and Model Name.
+  Future<ModelTestResult> testConnection(AiProviderSettings settings) async {
+    final key = settings.apiKey.trim();
+    if (key.isEmpty) {
+      return const ModelTestResult(
+        success: false,
+        message: 'أدخل مفتاح API أولاً قبل الاختبار.',
+        latencyMs: 0,
+      );
+    }
+
+    final sw = Stopwatch()..start();
+    try {
+      final base = settings.baseUrl.trim().replaceAll(RegExp(r'/$'), '');
+      if (settings.providerType == 'gemini') {
+        final uri = Uri.parse(
+          '$base/models/${settings.model.trim()}:generateContent?key=$key',
+        );
+        final res = await http
+            .post(
+              uri,
+              headers: const {'Content-Type': 'application/json'},
+              body: jsonEncode({
+                'contents': [
+                  {
+                    'role': 'user',
+                    'parts': [
+                      {'text': 'Reply with OK only.'}
+                    ],
+                  }
+                ],
+              }),
+            )
+            .timeout(const Duration(seconds: 20));
+        sw.stop();
+        if (res.statusCode == 200) {
+          return ModelTestResult(
+            success: true,
+            message: 'متصل بنجاح مع ${settings.model}',
+            latencyMs: sw.elapsedMilliseconds,
+          );
+        }
+        return ModelTestResult(
+          success: false,
+          message: 'فشل الاتصال (كود ${res.statusCode}) — راجع اسم الموديل والمفتاح.',
+          latencyMs: sw.elapsedMilliseconds,
+        );
+      } else {
+        final uri = Uri.parse('$base/chat/completions');
+        final res = await http
+            .post(
+              uri,
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer $key',
+              },
+              body: jsonEncode({
+                'model': settings.model.trim(),
+                'messages': const [
+                  {'role': 'user', 'content': 'Reply with OK only.'}
+                ],
+                'max_tokens': 8,
+              }),
+            )
+            .timeout(const Duration(seconds: 20));
+        sw.stop();
+        if (res.statusCode == 200) {
+          return ModelTestResult(
+            success: true,
+            message: 'متصل بنجاح مع ${settings.model}',
+            latencyMs: sw.elapsedMilliseconds,
+          );
+        }
+        return ModelTestResult(
+          success: false,
+          message: 'فشل الاتصال (كود ${res.statusCode}) — راجع Base URL والموديل.',
+          latencyMs: sw.elapsedMilliseconds,
+        );
+      }
+    } catch (e) {
+      sw.stop();
+      return ModelTestResult(
+        success: false,
+        message: 'تعذر الاتصال: $e',
+        latencyMs: sw.elapsedMilliseconds,
+      );
+    }
+  }
+
   Future<String> askMentor({
     required AiProviderSettings settings,
     required LearningTrack activeTrack,
@@ -50,8 +206,8 @@ class AiMentorService {
 $lessonContext
 قواعد الرد:
 1. تحدث باللهجة المصرية البسيطة الواضحة للمبتدئ من الصفر.
-2. اعطِ خطوات صغيرة واضحة ومثال كود قصير قابل للتشغيل عند الحاجة.
-3. في مسائل المسابقات (ECPC/ACPC/ICPC)، ابدأ بتلميح تدريجي (Hint) ولا تعطِ الحل النهائي إلا إذا طلب المستخدم ذلك صراحة.
+2. نظّم إجابتك بعناوين قصيرة (###) وخطوات مرقمة وكروت كود (```) وتلميحات (> 💡).
+3. في مسائل المسابقات (ECPC/ACPC/ICPC)، ابدأ بتلميح تدريجي ولا تعطِ الحل النهائي إلا إذا طلب المستخدم ذلك صراحة.
 ''';
   }
 
@@ -85,7 +241,7 @@ $lessonContext
     final response = await http
         .post(
           uri,
-          headers: {'Content-Type': 'application/json'},
+          headers: const {'Content-Type': 'application/json'},
           body: jsonEncode({
             'systemInstruction': {
               'parts': [
@@ -98,7 +254,7 @@ $lessonContext
         .timeout(const Duration(seconds: 35));
 
     if (response.statusCode != 200) {
-      return 'فشل طلب Gemini (كود ${response.statusCode}): تأكد من مفتاح API واسم الموديل.';
+      return 'فشل طلب Gemini (كود ${response.statusCode}): جرّب "اختبار الموديل" أو "جلب الموديلات" من الإعدادات.';
     }
 
     final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -144,7 +300,7 @@ $lessonContext
         .timeout(const Duration(seconds: 35));
 
     if (response.statusCode != 200) {
-      return 'فشل الاتصال بالمزود (كود ${response.statusCode}): راجع Base URL ومفتاح API في الإعدادات.';
+      return 'فشل الاتصال بالمزود (كود ${response.statusCode}): راجع Base URL وجرّب "اختبار الموديل" في الإعدادات.';
     }
 
     final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -160,16 +316,16 @@ $lessonContext
     String prompt,
     TrackLesson? lesson,
   ) {
-    final focus = lesson != null ? 'الدرس الحالي: ${lesson.title}\n' : '';
+    final focus = lesson != null ? 'الدرس الحالي: **${lesson.title}**\n' : '';
     return '''
-أنا جاهز أساعدك في مسار **${track.name}**!
+### جاهز أساعدك في مسار ${track.name}
 $focus
-عشان أرد عليك بذكاء كامل وأراجع أكوادك لحظيًا، افتح تبويب **الإعدادات** وأضف مفتاح **Gemini API** (مجاني من Google AI Studio) أو أي OpenAI-compatible API.
+> 💡 افتح تبويب **الإعدادات** وأضف مفتاح API ثم اضغط **جلب الموديلات** و**اختبار الموديل** لتفعيل المدرب الذكي بالكامل.
 
-لحد ما تضيف المفتاح، دي نصيحة سريعة لسؤالك ("$prompt"):
-• قسّم المشكلة لمدخلات (Input) ومعالجة (Logic) ومخرجات (Output).
-• جرّب تكتب أصغر نسخة شغالة من الكود الأول وتختبرها على مثال بسيط.
-• في مسارات المسابقات، استخدم long long للأرقام الكبيرة و "\n" بدل endl.
+لحد ما تضيف المفتاح، دي خطوات سريعة لسؤالك ("$prompt"):
+1. قسّم المشكلة لمدخلات (`Input`) ومعالجة (`Logic`) ومخرجات (`Output`).
+2. اكتب أصغر نسخة شغالة من الكود الأول وجرّبها على مثال بسيط.
+3. في المسابقات، استخدم `long long` للأرقام الكبيرة و `\\n` بدل `endl`.
 ''';
   }
 }

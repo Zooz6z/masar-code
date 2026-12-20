@@ -1,10 +1,10 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../models/track_models.dart';
 import '../services/ai_mentor_service.dart';
+import '../theme/app_theme.dart';
 
 class AiMentorScreen extends StatefulWidget {
   final LearningTrack activeTrack;
@@ -105,6 +105,21 @@ class _AiMentorScreenState extends State<AiMentorScreen> {
     });
   }
 
+  List<TextSpan> _parseBoldSpans(String input, TextStyle base) {
+    final parts = input.split('**');
+    final spans = <TextSpan>[];
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i].isEmpty) continue;
+      spans.add(
+        TextSpan(
+          text: parts[i],
+          style: i.isOdd ? base.copyWith(fontWeight: FontWeight.w800) : base,
+        ),
+      );
+    }
+    return spans;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -118,44 +133,41 @@ class _AiMentorScreenState extends State<AiMentorScreen> {
     ];
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 102, 16, 100),
+      padding: const EdgeInsets.fromLTRB(16, 112, 16, 110),
       child: Column(
         children: [
           if (widget.focusedLesson != null)
             Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: GlassContainer.card(
-                surfaceStyle: GlassSurfaceStyle.solid,
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  child: Row(
-                    children: [
-                      Icon(CupertinoIcons.book, size: 16, color: accent),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'سياق الدرس: ${widget.focusedLesson!.title}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                          ),
+              padding: const EdgeInsets.only(bottom: 10),
+              child: CleanCard(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                borderColor: accent.withValues(alpha: 0.4),
+                child: Row(
+                  children: [
+                    Icon(CupertinoIcons.book_fill, size: 16, color: accent),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'سياق الدرس: ${widget.focusedLesson!.title}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      IconButton(
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(CupertinoIcons.xmark_circle, size: 18),
-                        onPressed: widget.onClearFocusedLesson,
-                      ),
-                    ],
-                  ),
+                    ),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(CupertinoIcons.xmark_circle_fill,
+                          size: 18),
+                      onPressed: widget.onClearFocusedLesson,
+                    ),
+                  ],
                 ),
               ),
             ),
-
-          // Quick Prompt Chips
           SizedBox(
             height: 38,
             child: ListView.separated(
@@ -172,8 +184,6 @@ class _AiMentorScreenState extends State<AiMentorScreen> {
             ),
           ),
           const SizedBox(height: 10),
-
-          // Chat Messages
           Expanded(
             child: ListView.builder(
               controller: _scrollCtrl,
@@ -194,48 +204,48 @@ class _AiMentorScreenState extends State<AiMentorScreen> {
                 }
 
                 final msg = _messages[index];
+                final textStyle = TextStyle(
+                  height: 1.55,
+                  fontSize: 13.8,
+                  color: msg.isUser
+                      ? Colors.white
+                      : theme.textTheme.bodyMedium?.color,
+                );
+
                 return Align(
                   alignment: msg.isUser
                       ? Alignment.centerLeft
                       : Alignment.centerRight,
                   child: Container(
-                    margin: const EdgeInsets.symmetric(vertical: 5),
-                    padding: const EdgeInsets.all(13),
+                    margin: const EdgeInsets.symmetric(vertical: 6),
+                    padding: const EdgeInsets.all(14),
                     constraints: BoxConstraints(
-                      maxWidth: MediaQuery.of(context).size.width * 0.82,
+                      maxWidth: MediaQuery.of(context).size.width * 0.84,
                     ),
                     decoration: BoxDecoration(
                       color: msg.isUser
                           ? accent
                           : theme.cardColor.withValues(alpha: 0.94),
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(20),
                       border: msg.isUser
                           ? null
-                          : Border.all(color: theme.dividerColor),
+                          : Border.all(
+                              color: Colors.white.withValues(alpha: 0.08)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SelectableText(
-                          msg.text,
-                          style: TextStyle(
-                            height: 1.5,
-                            fontSize: 13.5,
-                            color: msg.isUser
-                                ? Colors.white
-                                : theme.textTheme.bodyMedium?.color,
+                        SelectableText.rich(
+                          TextSpan(
+                            children: _parseBoldSpans(msg.text, textStyle),
                           ),
                         ),
-                        if (!msg.isUser)
+                        if (!msg.isUser) ...[
+                          const SizedBox(height: 6),
                           Align(
                             alignment: Alignment.centerLeft,
-                            child: IconButton(
-                              visualDensity: VisualDensity.compact,
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(),
-                              icon: const Icon(CupertinoIcons.doc_on_doc,
-                                  size: 14),
-                              onPressed: () {
+                            child: InkWell(
+                              onTap: () {
                                 Clipboard.setData(
                                   ClipboardData(text: msg.text),
                                 );
@@ -246,8 +256,14 @@ class _AiMentorScreenState extends State<AiMentorScreen> {
                                   ),
                                 );
                               },
+                              child: Icon(
+                                CupertinoIcons.doc_on_doc,
+                                size: 15,
+                                color: accent,
+                              ),
                             ),
                           ),
+                        ],
                       ],
                     ),
                   ),
@@ -256,38 +272,34 @@ class _AiMentorScreenState extends State<AiMentorScreen> {
             ),
           ),
           const SizedBox(height: 8),
-
-          // Input Bar
-          GlassContainer.card(
-            surfaceStyle: GlassSurfaceStyle.solid,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _inputCtrl,
-                      minLines: 1,
-                      maxLines: 4,
-                      decoration: InputDecoration(
-                        hintText: 'اسأل مدرب ${widget.activeTrack.name} أو الصق كودك...',
-                        border: InputBorder.none,
-                      ),
-                      onSubmitted: _send,
+          CleanCard(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _inputCtrl,
+                    minLines: 1,
+                    maxLines: 4,
+                    decoration: InputDecoration(
+                      hintText:
+                          'اسأل مدرب ${widget.activeTrack.shortName} أو الصق كودك...',
+                      border: InputBorder.none,
                     ),
+                    onSubmitted: _send,
                   ),
-                  FilledButton(
-                    onPressed: _sending ? null : () => _send(_inputCtrl.text),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: accent,
-                      shape: const CircleBorder(),
-                      padding: const EdgeInsets.all(10),
-                    ),
-                    child: const Icon(CupertinoIcons.arrow_up,
-                        color: Colors.white, size: 18),
+                ),
+                FilledButton(
+                  onPressed: _sending ? null : () => _send(_inputCtrl.text),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: accent,
+                    shape: const CircleBorder(),
+                    padding: const EdgeInsets.all(11),
                   ),
-                ],
-              ),
+                  child: const Icon(CupertinoIcons.arrow_up,
+                      color: Colors.white, size: 18),
+                ),
+              ],
             ),
           ),
         ],

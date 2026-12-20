@@ -1,9 +1,9 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../models/track_models.dart';
 import '../services/notification_service.dart';
+import '../theme/app_theme.dart';
 
 class SettingsScreen extends StatefulWidget {
   final LearningTrack activeTrack;
@@ -97,159 +97,207 @@ class _SettingsScreenState extends State<SettingsScreen> {
         '${widget.notifSettings.hour.toString().padLeft(2, '0')}:${widget.notifSettings.minute.toString().padLeft(2, '0')}';
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 108, 16, 110),
+      padding: const EdgeInsets.fromLTRB(16, 122, 16, 122),
       children: [
         const Padding(
-          padding: EdgeInsets.only(right: 6, bottom: 8),
+          padding: EdgeInsets.only(right: 6, bottom: 10),
           child: Text(
             'الإشعارات الذكية المتكيفة',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5),
           ),
         ),
-        GlassGroupedSection(
-          surfaceStyle: GlassSurfaceStyle.solid,
-          children: [
-            GlassListTile(
-              title: const Text('تفعيل التذكير اليومي الذكي'),
-              subtitle: Text('مربوط بمسار ${widget.activeTrack.name}'),
-              trailing: GlassSwitch(
+        CleanCard(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          child: Column(
+            children: [
+              _switchRow(
+                title: 'تفعيل التذكير اليومي الذكي',
+                subtitle: 'مربوط بمسار ${widget.activeTrack.name}',
                 value: widget.notifSettings.enabled,
+                accent: accent,
                 onChanged: (v) => widget.onUpdateNotifSettings(
                   widget.notifSettings.copyWith(enabled: v),
                 ),
               ),
-            ),
-            GlassListTile(
-              title: const Text('وضع الامتحانات (20 دقيقة خفيفة)'),
-              subtitle: const Text('يخفف التذكير تلقائيًا أثناء فترة الفاينل'),
-              trailing: GlassSwitch(
+              const Divider(height: 1),
+              _switchRow(
+                title: 'وضع الامتحانات (20 دقيقة خفيفة)',
+                subtitle: 'يخفف التذكير تلقائيًا أثناء فترة الفاينل',
                 value: widget.notifSettings.examMode,
+                accent: accent,
                 onChanged: (v) => widget.onUpdateNotifSettings(
                   widget.notifSettings.copyWith(examMode: v),
                 ),
               ),
-            ),
-            GlassListTile(
-              title: const Text('وقت الإشعار اليومي'),
-              subtitle: Text('الساعة $formattedTime'),
-              trailing: const Icon(CupertinoIcons.clock),
-              onTap: _pickTime,
-            ),
-            GlassListTile(
-              title: const Text('تجربة إشعار ذكي الآن'),
-              subtitle: const Text('يعرض معاينة فورية للإشعار على موبايلك'),
-              trailing: Icon(CupertinoIcons.bell_fill, color: accent),
-              onTap: () async {
-                await SmartNotificationService.instance.showInstantPreview(
-                  settings: widget.notifSettings,
-                  activeTrack: widget.activeTrack,
-                  nextLesson: _nextLesson,
-                );
-              },
-            ),
-          ],
-        ),
-        const SizedBox(height: 18),
-
-        const Padding(
-          padding: EdgeInsets.only(right: 6, bottom: 8),
-          child: Text(
-            'إعدادات المدرب الذكي (AI Provider)',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+              const Divider(height: 1),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('وقت الإشعار اليومي',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                subtitle: Text('الساعة $formattedTime',
+                    style: const TextStyle(fontSize: 12.5)),
+                trailing: Icon(CupertinoIcons.clock, color: accent),
+                onTap: _pickTime,
+              ),
+              const Divider(height: 1),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('تجربة إشعار ذكي الآن',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                subtitle: const Text('يعرض معاينة فورية للإشعار على موبايلك',
+                    style: TextStyle(fontSize: 12.5)),
+                trailing: Icon(CupertinoIcons.bell_fill, color: accent),
+                onTap: () async {
+                  await SmartNotificationService.instance.showInstantPreview(
+                    settings: widget.notifSettings,
+                    activeTrack: widget.activeTrack,
+                    nextLesson: _nextLesson,
+                  );
+                },
+              ),
+            ],
           ),
         ),
-        GlassContainer.card(
-          surfaceStyle: GlassSurfaceStyle.solid,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
+        const SizedBox(height: 20),
+        const Padding(
+          padding: EdgeInsets.only(right: 6, bottom: 10),
+          child: Text(
+            'إعدادات المدرب الذكي (AI Provider)',
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5),
+          ),
+        ),
+        CleanCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'gemini', label: Text('Gemini API')),
+                  ButtonSegment(
+                    value: 'openai_compatible',
+                    label: Text('OpenAI-Compatible'),
+                  ),
+                ],
+                selected: {_providerType},
+                onSelectionChanged: (s) {
+                  final next = s.first;
+                  setState(() {
+                    _providerType = next;
+                    if (next == 'gemini') {
+                      _baseUrlCtrl.text =
+                          'https://generativelanguage.googleapis.com/v1beta';
+                      _modelCtrl.text = 'gemini-2.5-flash';
+                    } else {
+                      _baseUrlCtrl.text = 'https://api.openai.com/v1';
+                      _modelCtrl.text = 'gpt-4o-mini';
+                    }
+                  });
+                },
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _apiKeyCtrl,
+                obscureText: true,
+                textDirection: TextDirection.ltr,
+                decoration: const InputDecoration(
+                  labelText: 'API Key',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _baseUrlCtrl,
+                textDirection: TextDirection.ltr,
+                decoration: const InputDecoration(
+                  labelText: 'Base URL',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _modelCtrl,
+                textDirection: TextDirection.ltr,
+                decoration: const InputDecoration(
+                  labelText: 'Model Name',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 14),
+              FilledButton.icon(
+                onPressed: _saveAi,
+                icon: const Icon(CupertinoIcons.checkmark_alt),
+                label: const Text('حفظ إعدادات الـ AI'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: accent,
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        const Padding(
+          padding: EdgeInsets.only(right: 6, bottom: 10),
+          child: Text(
+            'المظهر',
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5),
+          ),
+        ),
+        CleanCard(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          child: _switchRow(
+            title: 'الوضع الداكن (Optical Dark Glass)',
+            subtitle: 'تبديل فوري بين الوضع الليلي والنهاري',
+            value: widget.isDark,
+            accent: accent,
+            onChanged: widget.onToggleDarkMode,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _switchRow({
+    required String title,
+    required String subtitle,
+    required bool value,
+    required Color accent,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          Expanded(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SegmentedButton<String>(
-                  segments: const [
-                    ButtonSegment(value: 'gemini', label: Text('Gemini API')),
-                    ButtonSegment(
-                      value: 'openai_compatible',
-                      label: Text('OpenAI-Compatible'),
-                    ),
-                  ],
-                  selected: {_providerType},
-                  onSelectionChanged: (s) {
-                    final next = s.first;
-                    setState(() {
-                      _providerType = next;
-                      if (next == 'gemini') {
-                        _baseUrlCtrl.text =
-                            'https://generativelanguage.googleapis.com/v1beta';
-                        _modelCtrl.text = 'gemini-2.5-flash';
-                      } else {
-                        _baseUrlCtrl.text = 'https://api.openai.com/v1';
-                        _modelCtrl.text = 'gpt-4o-mini';
-                      }
-                    });
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _apiKeyCtrl,
-                  obscureText: true,
-                  textDirection: TextDirection.ltr,
-                  decoration: const InputDecoration(
-                    labelText: 'API Key',
-                    border: OutlineInputBorder(),
+                Text(title,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w600, fontSize: 14)),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context)
+                        .textTheme
+                        .bodySmall
+                        ?.color
+                        ?.withValues(alpha: 0.72),
                   ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _baseUrlCtrl,
-                  textDirection: TextDirection.ltr,
-                  decoration: const InputDecoration(
-                    labelText: 'Base URL',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _modelCtrl,
-                  textDirection: TextDirection.ltr,
-                  decoration: const InputDecoration(
-                    labelText: 'Model Name',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed: _saveAi,
-                  icon: const Icon(CupertinoIcons.checkmark_alt),
-                  label: const Text('حفظ إعدادات الـ AI'),
-                  style: FilledButton.styleFrom(backgroundColor: accent),
                 ),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 18),
-
-        const Padding(
-          padding: EdgeInsets.only(right: 6, bottom: 8),
-          child: Text(
-            'المظهر',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+          const SizedBox(width: 12),
+          CupertinoSwitch(
+            value: value,
+            activeTrackColor: accent,
+            onChanged: onChanged,
           ),
-        ),
-        GlassGroupedSection(
-          surfaceStyle: GlassSurfaceStyle.solid,
-          children: [
-            GlassListTile(
-              title: const Text('الوضع الداكن (Optical Dark Glass)'),
-              trailing: GlassSwitch(
-                value: widget.isDark,
-                onChanged: widget.onToggleDarkMode,
-              ),
-            ),
-          ],
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

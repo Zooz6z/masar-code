@@ -1,11 +1,12 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/track_models.dart';
+import '../theme/app_theme.dart';
 
-class ResourcesScreen extends StatelessWidget {
+class ResourcesScreen extends StatefulWidget {
+  final List<LearningTrack> tracks;
   final LearningTrack activeTrack;
   final List<TrackResource> customResources;
   final ValueChanged<TrackResource> onAddResource;
@@ -13,11 +14,20 @@ class ResourcesScreen extends StatelessWidget {
 
   const ResourcesScreen({
     super.key,
+    required this.tracks,
     required this.activeTrack,
     required this.customResources,
     required this.onAddResource,
     required this.onRemoveResource,
   });
+
+  @override
+  State<ResourcesScreen> createState() => _ResourcesScreenState();
+}
+
+class _ResourcesScreenState extends State<ResourcesScreen> {
+  String _filterTrackId = 'active';
+  String _query = '';
 
   Future<void> _openUrl(String url) async {
     final uri = Uri.tryParse(url);
@@ -36,7 +46,7 @@ class ResourcesScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => AlertDialog(
-          title: Text('إضافة قناة أو مصدر لـ ${activeTrack.name}'),
+          title: Text('إضافة قناة أو بلايليست لـ ${widget.activeTrack.name}'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -52,7 +62,7 @@ class ResourcesScreen extends StatelessWidget {
                 TextField(
                   controller: authorCtrl,
                   decoration: const InputDecoration(
-                    labelText: 'اسم المحاضر / المصدر',
+                    labelText: 'اسم المحاضر / القناة',
                     hintText: 'مثال: عادل نسيم / الزيرو',
                   ),
                 ),
@@ -61,7 +71,7 @@ class ResourcesScreen extends StatelessWidget {
                   controller: urlCtrl,
                   textDirection: TextDirection.ltr,
                   decoration: const InputDecoration(
-                    labelText: 'الرابط (YouTube / Codeforces)',
+                    labelText: 'رابط يوتيوب أو شيت',
                     hintText: 'https://youtube.com/...',
                   ),
                 ),
@@ -89,13 +99,14 @@ class ResourcesScreen extends StatelessWidget {
                     urlCtrl.text.trim().isEmpty) {
                   return;
                 }
-                onAddResource(
+                widget.onAddResource(
                   TrackResource(
                     id: 'custom_${DateTime.now().millisecondsSinceEpoch}',
                     title: titleCtrl.text.trim(),
                     author: authorCtrl.text.trim().isEmpty
                         ? 'مصدر مخصص'
                         : authorCtrl.text.trim(),
+                    duration: 'مضاف بواسطتك',
                     url: urlCtrl.text.trim(),
                     type: type,
                     isCustom: true,
@@ -103,7 +114,7 @@ class ResourcesScreen extends StatelessWidget {
                 );
                 Navigator.pop(ctx);
               },
-              child: const Text('حفظ المصدر'),
+              child: const Text('حفظ'),
             ),
           ],
         ),
@@ -113,89 +124,186 @@ class ResourcesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final all = [...customResources, ...activeTrack.resources];
-    final accent = activeTrack.accentColor;
+    final accent = widget.activeTrack.accentColor;
+
+    final List<({TrackResource res, String trackName, Color color})> entries = [];
+    if (_filterTrackId == 'active') {
+      for (final r in widget.customResources) {
+        entries.add((res: r, trackName: widget.activeTrack.shortName, color: accent));
+      }
+      for (final r in widget.activeTrack.resources) {
+        entries.add((res: r, trackName: widget.activeTrack.shortName, color: accent));
+      }
+    } else {
+      for (final t in widget.tracks) {
+        for (final r in t.resources) {
+          entries.add((res: r, trackName: t.shortName, color: t.accentColor));
+        }
+      }
+    }
+
+    final filtered = _query.trim().isEmpty
+        ? entries
+        : entries
+            .where((e) =>
+                e.res.title.toLowerCase().contains(_query.toLowerCase()) ||
+                e.res.author.toLowerCase().contains(_query.toLowerCase()) ||
+                e.trackName.toLowerCase().contains(_query.toLowerCase()))
+            .toList();
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 108, 16, 110),
+      padding: const EdgeInsets.fromLTRB(16, 114, 16, 118),
       children: [
-        GlassContainer.card(
-          surfaceStyle: GlassSurfaceStyle.solid,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'مكتبة مصادر ${activeTrack.name}',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 16,
+        CleanCard(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      onChanged: (v) => setState(() => _query = v),
+                      decoration: InputDecoration(
+                        hintText: 'ابحث عن قناة، بلايليست، أو شيت...',
+                        prefixIcon: const Icon(CupertinoIcons.search, size: 18),
+                        filled: true,
+                        fillColor: Theme.of(context)
+                            .dividerColor
+                            .withValues(alpha: 0.25),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide.none,
                         ),
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 10),
                       ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'قنوات اليوتيوب والشيتات المختارة + يمكنك إضافة قناتك الخاصة.',
-                        style: TextStyle(fontSize: 12.5),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                FilledButton.icon(
-                  onPressed: () => _showAddDialog(context),
-                  icon: const Icon(CupertinoIcons.add, size: 16),
-                  label: const Text('إضافة قناة'),
-                  style: FilledButton.styleFrom(backgroundColor: accent),
-                ),
-              ],
-            ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed: () => _showAddDialog(context),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: accent,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 13),
+                    ),
+                    child: const Icon(CupertinoIcons.add, color: Colors.white),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: SegmentedButton<String>(
+                      segments: [
+                        ButtonSegment(
+                          value: 'active',
+                          label: Text(widget.activeTrack.shortName),
+                        ),
+                        const ButtonSegment(
+                          value: 'all',
+                          label: Text('كل المسارات'),
+                        ),
+                      ],
+                      selected: {_filterTrackId},
+                      onSelectionChanged: (s) =>
+                          setState(() => _filterTrackId = s.first),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 16),
-        GlassGroupedSection(
-          surfaceStyle: GlassSurfaceStyle.solid,
-          children: [
-            for (final res in all)
-              GlassListTile(
-                leading: CircleAvatar(
-                  backgroundColor: accent.withValues(alpha: 0.16),
-                  child: Icon(
-                    res.type == 'youtube'
-                        ? CupertinoIcons.play_rectangle_fill
-                        : res.type == 'sheet'
-                            ? CupertinoIcons.doc_text_fill
-                            : CupertinoIcons.book_fill,
-                    color: accent,
-                    size: 18,
-                  ),
-                ),
-                title: Text(
-                  res.title,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                subtitle: Text('${res.author} • ${res.type.toUpperCase()}'),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (res.isCustom)
-                      IconButton(
-                        icon: const Icon(CupertinoIcons.trash, size: 18),
-                        onPressed: () => onRemoveResource(res.id),
-                      ),
-                    IconButton(
-                      icon: const Icon(CupertinoIcons.arrow_up_left_square, size: 20),
-                      onPressed: () => _openUrl(res.url),
+        const SizedBox(height: 14),
+        for (final entry in filtered)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: CleanCard(
+              padding: const EdgeInsets.all(14),
+              onTap: () => _openUrl(entry.res.url),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: entry.color.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(14),
                     ),
-                  ],
-                ),
-                onTap: () => _openUrl(res.url),
+                    child: Icon(
+                      entry.res.type == 'youtube'
+                          ? CupertinoIcons.play_rectangle_fill
+                          : entry.res.type == 'sheet'
+                              ? CupertinoIcons.doc_text_fill
+                              : CupertinoIcons.book_fill,
+                      color: entry.color,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          entry.res.title,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 7, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: entry.color.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                entry.trackName,
+                                style: TextStyle(
+                                  color: entry.color,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                '${entry.res.author}${entry.res.duration.isNotEmpty ? ' • ${entry.res.duration}' : ''}',
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.color
+                                      ?.withValues(alpha: 0.72),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (entry.res.isCustom)
+                    IconButton(
+                      icon: const Icon(CupertinoIcons.trash, size: 18),
+                      onPressed: () => widget.onRemoveResource(entry.res.id),
+                    ),
+                  Icon(CupertinoIcons.arrow_up_left_square,
+                      color: entry.color, size: 19),
+                ],
               ),
-          ],
-        ),
+            ),
+          ),
       ],
     );
   }

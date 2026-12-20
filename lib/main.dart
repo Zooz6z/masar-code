@@ -196,7 +196,7 @@ class _MasarCodeAppState extends State<MasarCodeApp> {
               isDark: _isDark,
               aiSettings: _aiSettings,
               notifSettings: _notifSettings,
-              customResources: _customResources[_activeTrack.id] ?? const [],
+              customResourcesByTrack: _customResources,
               onSelectTrack: _selectTrack,
               onToggleLesson: _toggleLesson,
               onAddResource: (res) => _addCustomResource(_activeTrack.id, res),

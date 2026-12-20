@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 class TrackResource {
@@ -5,6 +6,7 @@ class TrackResource {
   final String title;
   final String type; // youtube, sheet, article
   final String author;
+  final String duration;
   final String url;
   final bool isCustom;
 
@@ -13,6 +15,7 @@ class TrackResource {
     required this.title,
     required this.type,
     required this.author,
+    this.duration = '',
     required this.url,
     this.isCustom = false,
   });
@@ -22,6 +25,7 @@ class TrackResource {
         title: json['title'] as String? ?? '',
         type: json['type'] as String? ?? 'youtube',
         author: json['author'] as String? ?? '',
+        duration: json['duration'] as String? ?? '',
         url: json['url'] as String? ?? '',
         isCustom: json['isCustom'] as bool? ?? false,
       );
@@ -31,6 +35,7 @@ class TrackResource {
         'title': title,
         'type': type,
         'author': author,
+        'duration': duration,
         'url': url,
         'isCustom': isCustom,
       };
@@ -41,6 +46,8 @@ class TrackLesson {
   final String title;
   final String duration;
   final String summary;
+  final List<String> keyPoints;
+  final String codePreview;
   final String videoUrl;
   final String practiceUrl;
 
@@ -49,6 +56,8 @@ class TrackLesson {
     required this.title,
     required this.duration,
     required this.summary,
+    this.keyPoints = const [],
+    this.codePreview = '',
     required this.videoUrl,
     required this.practiceUrl,
   });
@@ -58,6 +67,10 @@ class TrackLesson {
         title: json['title'] as String? ?? '',
         duration: json['duration'] as String? ?? '',
         summary: json['summary'] as String? ?? '',
+        keyPoints: (json['keyPoints'] as List<dynamic>? ?? const [])
+            .map((e) => e.toString())
+            .toList(),
+        codePreview: json['codePreview'] as String? ?? '',
         videoUrl: json['videoUrl'] as String? ?? '',
         practiceUrl: json['practiceUrl'] as String? ?? '',
       );
@@ -89,11 +102,16 @@ class TrackModule {
 class LearningTrack {
   final String id;
   final String name;
+  final String shortName;
   final String category; // competitive, language, web
   final String level;
+  final String durationWeeks;
   final String accentHex;
+  final String secondaryHex;
   final String icon;
   final String tagline;
+  final String overview;
+  final List<String> outcomes;
   final String aiRole;
   final List<TrackResource> resources;
   final List<TrackModule> modules;
@@ -101,11 +119,16 @@ class LearningTrack {
   const LearningTrack({
     required this.id,
     required this.name,
+    required this.shortName,
     required this.category,
     required this.level,
+    required this.durationWeeks,
     required this.accentHex,
+    required this.secondaryHex,
     required this.icon,
     required this.tagline,
+    required this.overview,
+    required this.outcomes,
     required this.aiRole,
     required this.resources,
     required this.modules,
@@ -117,18 +140,55 @@ class LearningTrack {
     return Color(value);
   }
 
+  Color get secondaryColor {
+    final cleaned = secondaryHex.replaceAll('#', '');
+    final value = int.tryParse('FF$cleaned', radix: 16) ?? 0xFF059669;
+    return Color(value);
+  }
+
+  IconData get iconData => switch (icon) {
+        'trophy' => CupertinoIcons.rosette,
+        'globe' => CupertinoIcons.globe,
+        'star' => CupertinoIcons.star_circle_fill,
+        'code' => CupertinoIcons.chevron_left_slash_chevron_right,
+        'cpu' => CupertinoIcons.gear_alt_fill,
+        'coffee' => CupertinoIcons.cube_box_fill,
+        'layers' => CupertinoIcons.layers_alt_fill,
+        'terminal' => CupertinoIcons.command,
+        'layout' => CupertinoIcons.doc_richtext,
+        'palette' => CupertinoIcons.paintbrush_fill,
+        'bolt' => CupertinoIcons.bolt_fill,
+        'atom' => CupertinoIcons.sparkles,
+        _ => CupertinoIcons.chevron_left_slash_chevron_right,
+      };
+
+  String get categoryLabel => switch (category) {
+        'competitive' => 'مسابقات',
+        'language' => 'لغة برمجة',
+        'web' => 'تطوير الويب',
+        _ => 'مسار',
+      };
+
   List<TrackLesson> get allLessons =>
       modules.expand((m) => m.lessons).toList(growable: false);
 
   factory LearningTrack.fromJson(Map<String, dynamic> json) => LearningTrack(
         id: json['id'] as String? ?? '',
         name: json['name'] as String? ?? '',
+        shortName: json['shortName'] as String? ?? (json['name'] as String? ?? ''),
         category: json['category'] as String? ?? 'language',
         level: json['level'] as String? ?? '',
+        durationWeeks: json['durationWeeks'] as String? ?? '',
         accentHex: json['accentHex'] as String? ?? '10B981',
+        secondaryHex: json['secondaryHex'] as String? ?? '059669',
         icon: json['icon'] as String? ?? 'code',
         tagline: json['tagline'] as String? ?? '',
-        aiRole: json['aiRole'] as String? ?? '',
+        overview: json['overview'] as String? ?? (json['tagline'] as String? ?? ''),
+        outcomes: (json['outcomes'] as List<dynamic>? ?? const [])
+            .map((e) => e.toString())
+            .toList(),
+        aiRole: json['aiRole'] as String? ??
+            'مدرب برمجة صبور يشرح للمبتدئ من الصفر بأسلوب مصري بسيط.',
         resources: (json['resources'] as List<dynamic>? ?? const [])
             .map((e) => TrackResource.fromJson(e as Map<String, dynamic>))
             .toList(),
@@ -153,7 +213,7 @@ class ChatMessage {
 }
 
 class AiProviderSettings {
-  final String providerType; // gemini | openai_compatible
+  final String providerType;
   final String apiKey;
   final String baseUrl;
   final String model;
@@ -164,24 +224,11 @@ class AiProviderSettings {
     this.baseUrl = 'https://generativelanguage.googleapis.com/v1beta',
     this.model = 'gemini-2.5-flash',
   });
-
-  AiProviderSettings copyWith({
-    String? providerType,
-    String? apiKey,
-    String? baseUrl,
-    String? model,
-  }) =>
-      AiProviderSettings(
-        providerType: providerType ?? this.providerType,
-        apiKey: apiKey ?? this.apiKey,
-        baseUrl: baseUrl ?? this.baseUrl,
-        model: model ?? this.model,
-      );
 }
 
 class SmartNotificationSettings {
   final bool enabled;
-  final bool examMode; // true = 20 min light mode, false = 2-3h full mode
+  final bool examMode;
   final int hour;
   final int minute;
 

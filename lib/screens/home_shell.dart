@@ -6,8 +6,8 @@ import '../models/track_models.dart';
 import '../theme/app_theme.dart';
 import 'ai_mentor_screen.dart';
 import 'resources_screen.dart';
-import 'roadmap_screen.dart';
 import 'settings_screen.dart';
+import 'tracks_hub_screen.dart';
 
 class HomeShell extends StatefulWidget {
   final List<LearningTrack> tracks;
@@ -17,7 +17,7 @@ class HomeShell extends StatefulWidget {
   final bool isDark;
   final AiProviderSettings aiSettings;
   final SmartNotificationSettings notifSettings;
-  final List<TrackResource> customResources;
+  final Map<String, List<TrackResource>> customResourcesByTrack;
   final ValueChanged<String> onSelectTrack;
   final ValueChanged<String> onToggleLesson;
   final ValueChanged<TrackResource> onAddResource;
@@ -35,7 +35,7 @@ class HomeShell extends StatefulWidget {
     required this.isDark,
     required this.aiSettings,
     required this.notifSettings,
-    required this.customResources,
+    required this.customResourcesByTrack,
     required this.onSelectTrack,
     required this.onToggleLesson,
     required this.onAddResource,
@@ -54,10 +54,10 @@ class _HomeShellState extends State<HomeShell> {
   TrackLesson? _focusedLessonForAi;
 
   String get _appBarTitle => switch (_selectedTab) {
-        0 => 'مسار كود • ${widget.activeTrack.name}',
-        1 => 'مصادر ${widget.activeTrack.name}',
+        0 => 'مسار كود',
+        1 => 'مكتبة الفيديوهات',
         2 => 'المدرب الذكي AI',
-        _ => 'الإعدادات والإشعارات',
+        _ => 'الإعدادات',
       };
 
   void _openLessonInAi(TrackLesson lesson) {
@@ -67,46 +67,56 @@ class _HomeShellState extends State<HomeShell> {
     });
   }
 
+  Widget _buildActivePage() => switch (_selectedTab) {
+        0 => TracksHubScreen(
+            key: const ValueKey('tab_tracks'),
+            tracks: widget.tracks,
+            activeTrack: widget.activeTrack,
+            completedLessons: widget.completedLessons,
+            streak: widget.streak,
+            examMode: widget.notifSettings.examMode,
+            isDark: widget.isDark,
+            customResourcesByTrack: widget.customResourcesByTrack,
+            onSelectTrack: widget.onSelectTrack,
+            onToggleLesson: widget.onToggleLesson,
+            onAskAiAboutLesson: _openLessonInAi,
+          ),
+        1 => ResourcesScreen(
+            key: const ValueKey('tab_resources'),
+            tracks: widget.tracks,
+            activeTrack: widget.activeTrack,
+            customResources:
+                widget.customResourcesByTrack[widget.activeTrack.id] ?? const [],
+            onAddResource: widget.onAddResource,
+            onRemoveResource: widget.onRemoveResource,
+          ),
+        2 => AiMentorScreen(
+            key: const ValueKey('tab_ai'),
+            activeTrack: widget.activeTrack,
+            aiSettings: widget.aiSettings,
+            focusedLesson: _focusedLessonForAi,
+            onClearFocusedLesson: () =>
+                setState(() => _focusedLessonForAi = null),
+          ),
+        _ => SettingsScreen(
+            key: const ValueKey('tab_settings'),
+            activeTrack: widget.activeTrack,
+            completedLessons: widget.completedLessons,
+            isDark: widget.isDark,
+            aiSettings: widget.aiSettings,
+            notifSettings: widget.notifSettings,
+            onToggleDarkMode: widget.onToggleDarkMode,
+            onUpdateAiSettings: widget.onUpdateAiSettings,
+            onUpdateNotifSettings: widget.onUpdateNotifSettings,
+          ),
+      };
+
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      RoadmapScreen(
-        tracks: widget.tracks,
-        activeTrack: widget.activeTrack,
-        completedLessons: widget.completedLessons,
-        streak: widget.streak,
-        examMode: widget.notifSettings.examMode,
-        onSelectTrack: widget.onSelectTrack,
-        onToggleLesson: widget.onToggleLesson,
-        onAskAiAboutLesson: _openLessonInAi,
-      ),
-      ResourcesScreen(
-        activeTrack: widget.activeTrack,
-        customResources: widget.customResources,
-        onAddResource: widget.onAddResource,
-        onRemoveResource: widget.onRemoveResource,
-      ),
-      AiMentorScreen(
-        activeTrack: widget.activeTrack,
-        aiSettings: widget.aiSettings,
-        focusedLesson: _focusedLessonForAi,
-        onClearFocusedLesson: () => setState(() => _focusedLessonForAi = null),
-      ),
-      SettingsScreen(
-        activeTrack: widget.activeTrack,
-        completedLessons: widget.completedLessons,
-        isDark: widget.isDark,
-        aiSettings: widget.aiSettings,
-        notifSettings: widget.notifSettings,
-        onToggleDarkMode: widget.onToggleDarkMode,
-        onUpdateAiSettings: widget.onUpdateAiSettings,
-        onUpdateNotifSettings: widget.onUpdateNotifSettings,
-      ),
-    ];
-
     return GlassScaffold(
       background: AmbientTrackBackdrop(
         accent: widget.activeTrack.accentColor,
+        secondary: widget.activeTrack.secondaryColor,
         isDark: widget.isDark,
       ),
       statusBarStyle:
@@ -114,7 +124,7 @@ class _HomeShellState extends State<HomeShell> {
       appBar: GlassAppBar(
         title: Text(
           _appBarTitle,
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
         ),
         actions: [
           GlassIconButton(
@@ -131,16 +141,40 @@ class _HomeShellState extends State<HomeShell> {
       bottomBar: GlassTabBar.bottom(
         selectedIndex: _selectedTab,
         onTabSelected: (index) => setState(() => _selectedTab = index),
-        tabs: const [
-          GlassTab(icon: Icon(CupertinoIcons.map), label: 'المسار'),
-          GlassTab(icon: Icon(CupertinoIcons.play_rectangle), label: 'المصادر'),
-          GlassTab(icon: Icon(CupertinoIcons.sparkles), label: 'المدرب AI'),
-          GlassTab(icon: Icon(CupertinoIcons.slider_horizontal_3), label: 'الإعدادات'),
+        tabs: [
+          GlassTab(
+            icon: Icon(_selectedTab == 0
+                ? CupertinoIcons.compass_fill
+                : CupertinoIcons.compass),
+            label: 'المسارات',
+          ),
+          GlassTab(
+            icon: Icon(_selectedTab == 1
+                ? CupertinoIcons.play_rectangle_fill
+                : CupertinoIcons.play_rectangle),
+            label: 'الفيديوهات',
+          ),
+          GlassTab(
+            icon: const Icon(CupertinoIcons.sparkles),
+            label: 'المدرب AI',
+          ),
+          GlassTab(
+            icon: Icon(_selectedTab == 3
+                ? CupertinoIcons.gear_alt_fill
+                : CupertinoIcons.gear_alt),
+            label: 'الإعدادات',
+          ),
         ],
       ),
-      body: IndexedStack(
-        index: _selectedTab,
-        children: pages,
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 260),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, anim) => FadeTransition(
+          opacity: anim,
+          child: child,
+        ),
+        child: _buildActivePage(),
       ),
     );
   }

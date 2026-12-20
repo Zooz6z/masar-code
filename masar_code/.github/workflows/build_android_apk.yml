@@ -1,0 +1,188 @@
+name: Build Masar Code Android APK (CI Build Guard)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    name: Analyze, Test & Build Android APK
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Set up Flutter 3.47.0
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+          channel: 'stable'
+          cache: true
+
+      - name: Prepare CI logs & Gradle wrapper preflight
+        id: preflight
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p ci_logs
+          {
+            flutter --version
+            java -version
+            if [ ! -f android/gradle/wrapper/gradle-wrapper.jar ] || [ ! -f android/gradlew ]; then
+              echo "Generating missing Gradle wrapper files via temporary Flutter scaffold..."
+              rm -rf /tmp/flutter_wrap_seed
+              flutter create --platforms=android /tmp/flutter_wrap_seed
+              mkdir -p android/gradle/wrapper
+              cp /tmp/flutter_wrap_seed/android/gradlew android/gradlew
+              cp /tmp/flutter_wrap_seed/android/gradlew.bat android/gradlew.bat
+              cp /tmp/flutter_wrap_seed/android/gradle/wrapper/gradle-wrapper.jar android/gradle/wrapper/gradle-wrapper.jar
+            fi
+            chmod +x android/gradlew
+          } 2>&1 | tee ci_logs/00-preflight.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Configure optional release signing
+        id: signing
+        continue-on-error: true
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          {
+            if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+              echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+              cat <<EOF > android/key.properties
+          storePassword=$KEYSTORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=upload-keystore.jks
+          EOF
+              echo "Release keystore configured."
+            else
+              echo "Release signing secrets not set; falling back to debug-signed release APK."
+            fi
+          } 2>&1 | tee ci_logs/01-signing.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Flutter pub get
+        id: pub_get
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter pub get 2>&1 | tee ci_logs/02-pub-get.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Flutter analyze
+        id: analyze
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter analyze --no-fatal-infos 2>&1 | tee ci_logs/03-analyze.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Flutter test
+        id: test
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter test 2>&1 | tee ci_logs/04-test.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Build Android Release APK (Universal + Split ABI)
+        id: build_apk
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          {
+            flutter build apk --release --verbose
+            ls -lh build/app/outputs/flutter-apk/
+          } 2>&1 | tee ci_logs/05-build-apk.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Upload CI Logs (always)
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: masar-code-ci-logs
+          path: ci_logs/
+          if-no-files-found: ignore
+
+      - name: Upload Android APK Artifacts (always)
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: masar-code-android-apk
+          path: build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: ignore
+
+      - name: Consolidated Error Summary Gate
+        if: always()
+        shell: bash
+        run: |
+          FAILED=0
+          {
+            echo "## CI Build Guard — Consolidated Summary"
+            echo ""
+            echo "| Step | Outcome |"
+            echo "| :--- | :--- |"
+            echo "| Preflight & Wrapper | ${{ steps.preflight.outcome }} |"
+            echo "| Signing Setup | ${{ steps.signing.outcome }} |"
+            echo "| flutter pub get | ${{ steps.pub_get.outcome }} |"
+            echo "| flutter analyze | ${{ steps.analyze.outcome }} |"
+            echo "| flutter test | ${{ steps.test.outcome }} |"
+            echo "| flutter build apk | ${{ steps.build_apk.outcome }} |"
+            echo ""
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+          check_step() {
+            local name="$1"
+            local outcome="$2"
+            local logfile="$3"
+            if [ "$outcome" != "success" ]; then
+              FAILED=1
+              {
+                echo "### Failed Step: $name ($outcome)"
+                echo '```text'
+                if [ -f "$logfile" ]; then
+                  grep -iE "error|exception|failed|fatal|warning:" "$logfile" | tail -n 80 || tail -n 60 "$logfile"
+                else
+                  echo "Log file not found: $logfile"
+                fi
+                echo '```'
+              } | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+          }
+
+          check_step "Preflight" "${{ steps.preflight.outcome }}" "ci_logs/00-preflight.log"
+          check_step "flutter pub get" "${{ steps.pub_get.outcome }}" "ci_logs/02-pub-get.log"
+          check_step "flutter analyze" "${{ steps.analyze.outcome }}" "ci_logs/03-analyze.log"
+          check_step "flutter test" "${{ steps.test.outcome }}" "ci_logs/04-test.log"
+          check_step "flutter build apk" "${{ steps.build_apk.outcome }}" "ci_logs/05-build-apk.log"
+
+          if [ "$FAILED" -ne 0 ]; then
+            echo "One or more required steps failed. All errors have been collected above."
+            exit 1
+          fi
+          echo "All CI steps passed cleanly!"

@@ -1,0 +1,690 @@
+{
+  "tracks": [
+    {
+      "id": "ecpc_2027",
+      "name": "ECPC 2027 (C++)",
+      "category": "competitive",
+      "level": "من الصفر للنهائيات",
+      "accentHex": "10B981",
+      "icon": "trophy",
+      "tagline": "خارطة الطريق الكاملة للتأهل لنهائيات ECPC 2027 بـ C++ وشيت أسيوط.",
+      "aiRole": "مدرب ECPC للمبتدئين من الصفر بلغة C++. اشرح ببساطة بالمصري، اعطِ تلميحات تدريجية ولا تحرق الحل إلا لو طُلب منك، ونبّه على الـ Overflow والـ Time Complexity.",
+      "resources": [
+        {
+          "id": "res_ecpc_1",
+          "title": "Assiut University Training - Newcomers",
+          "type": "sheet",
+          "author": "ICPC Assiut Community",
+          "url": "https://codeforces.com/group/MWSDmqGsZm/contests"
+        },
+        {
+          "id": "res_ecpc_2",
+          "title": "كورس C++ للمبتدئين من الصفر",
+          "type": "youtube",
+          "author": "د. عادل نسيم",
+          "url": "https://www.youtube.com/results?search_query=%D8%B9%D8%A7%D8%AF%D9%84+%D9%86%D8%B3%D9%8A%D9%85+C%2B%2B"
+        },
+        {
+          "id": "res_ecpc_3",
+          "title": "ICPC Assiut Newcomers Training",
+          "type": "youtube",
+          "author": "ICPC Assiut University",
+          "url": "https://www.youtube.com/results?search_query=ICPC+Assiut+Newcomers+Training"
+        },
+        {
+          "id": "res_ecpc_4",
+          "title": "خريطة Problem Solving من الصفر",
+          "type": "youtube",
+          "author": "د. مصطفى سعد",
+          "url": "https://www.youtube.com/results?search_query=%D9%85%D8%B5%D8%B7%D9%81%D9%89+%D8%B3%D8%B9%D8%AF+Competitive+Programming"
+        }
+      ],
+      "modules": [
+        {
+          "id": "ecpc_m1",
+          "title": "المرحلة 1: تأسيس C++ وشيت أسيوط",
+          "subtitle": "من أول سطر كود حتى المصفوفات والدوال",
+          "lessons": [
+            {
+              "id": "ecpc_l1",
+              "title": "الإدخال والإخراج والمتغيرات (cin / cout / long long)",
+              "duration": "25 دقيقة",
+              "summary": "هيكل برنامج C++، الفرق بين int و long long لتجنب Overflow، وسرعة الطباعة بـ \\n.",
+              "videoUrl": "https://www.youtube.com/results?search_query=%D8%B9%D8%A7%D8%AF%D9%84+%D9%86%D8%B3%D9%8A%D9%85+C%2B%2B+variables+cin+cout",
+              "practiceUrl": "https://codeforces.com/group/MWSDmqGsZm/contests"
+            },
+            {
+              "id": "ecpc_l2",
+              "title": "الشروط والعمليات المنطقية (if / else / switch)",
+              "duration": "30 دقيقة",
+              "summary": "اتخاذ القرار في الكود، باقي القسمة %، وحل Sheet #1 Data Types & Conditions.",
+              "videoUrl": "https://www.youtube.com/results?search_query=%D8%B9%D8%A7%D8%AF%D9%84+%D9%86%D8%B3%D9%8A%D9%85+C%2B%2B+if+else",
+              "practiceUrl": "https://codeforces.com/group/MWSDmqGsZm/contests"
+            },
+            {
+              "id": "ecpc_l3",
+              "title": "الحلقات التكرارية (for / while / nested loops)",
+              "duration": "35 دقيقة",
+              "summary": "تكرار العمليات ومعالجة مجموعات الأرقام وحل Sheet #2 Loops.",
+              "videoUrl": "https://www.youtube.com/results?search_query=%D8%B9%D8%A7%D8%AF%D9%84+%D9%86%D8%B3%D9%8A%D9%85+C%2B%2B+loops",
+              "practiceUrl": "https://codeforces.com/group/MWSDmqGsZm/contests"
+            },
+            {
+              "id": "ecpc_l4",
+              "title": "المصفوفات والنصوص والدوال (Arrays, Strings, Functions)",
+              "duration": "45 دقيقة",
+              "summary": "تخزين البيانات والتعامل مع النصوص وتقسيم الكود لدوال نظيفة.",
+              "videoUrl": "https://www.youtube.com/results?search_query=%D8%B9%D8%A7%D8%AF%D9%84+%D9%86%D8%B3%D9%8A%D9%85+C%2B%2B+arrays+strings+functions",
+              "practiceUrl": "https://codeforces.com/group/MWSDmqGsZm/contests"
+            }
+          ]
+        },
+        {
+          "id": "ecpc_m2",
+          "title": "المرحلة 2: Time Complexity و C++ STL والتكنيكات",
+          "subtitle": "مستوى التصفيات وبداية Codeforces Div. 4 / Div. 3",
+          "lessons": [
+            {
+              "id": "ecpc_l5",
+              "title": "تحليل الوقت والذاكرة (Big-O Time Complexity)",
+              "duration": "30 دقيقة",
+              "summary": "كيف تحسب هل كودك سيحصل على Accepted أم Time Limit Exceeded قبل التسليم.",
+              "videoUrl": "https://www.youtube.com/results?search_query=Time+Complexity+Arabic+ICPC",
+              "practiceUrl": "https://codeforces.com/problemset?tags=implementation"
+            },
+            {
+              "id": "ecpc_l6",
+              "title": "مكتبة STL: vector, set, map, priority_queue, sort",
+              "duration": "50 دقيقة",
+              "summary": "أهم هياكل البيانات الجاهزة في C++ التي توفر عليك مئات السطور في المسابقة.",
+              "videoUrl": "https://www.youtube.com/results?search_query=C%2B%2B+STL+Arabic+ICPC",
+              "practiceUrl": "https://codeforces.com/problemset?tags=data+structures"
+            },
+            {
+              "id": "ecpc_l7",
+              "title": "Prefix Sum, Frequency Array, Two Pointers & Binary Search",
+              "duration": "55 دقيقة",
+              "summary": "أقوى 4 تكنيكات لحل مسائل 1000–1300 في مسابقات ECPC.",
+              "videoUrl": "https://www.youtube.com/results?search_query=Binary+Search+Two+Pointers+Prefix+Sum+Arabic+ICPC",
+              "practiceUrl": "https://codeforces.com/problemset?tags=binary+search"
+            }
+          ]
+        },
+        {
+          "id": "ecpc_m3",
+          "title": "المرحلة 3: الخوارزميات ومستوى النهائيات",
+          "subtitle": "Number Theory + Graphs + Dynamic Programming",
+          "lessons": [
+            {
+              "id": "ecpc_l8",
+              "title": "Number Theory: GCD, Sieve of Eratosthenes, Fast Power",
+              "duration": "45 دقيقة",
+              "summary": "أساسيات نظرية الأعداد والعمليات المعيارية (Modular Arithmetic).",
+              "videoUrl": "https://www.youtube.com/results?search_query=Number+Theory+ICPC+Arabic+Sieve+GCD",
+              "practiceUrl": "https://codeforces.com/problemset?tags=number+theory"
+            },
+            {
+              "id": "ecpc_l9",
+              "title": "Graphs: DFS, BFS, Dijkstra & DSU",
+              "duration": "60 دقيقة",
+              "summary": "تمثيل الشبكات والبحث عن أقصر مسار والمكونات المتصلة.",
+              "videoUrl": "https://www.youtube.com/results?search_query=Graph+Theory+DFS+BFS+Dijkstra+Arabic+ICPC",
+              "practiceUrl": "https://codeforces.com/problemset?tags=graphs"
+            },
+            {
+              "id": "ecpc_l10",
+              "title": "Dynamic Programming الكلاسيكي ومحاكاة ECPC 5 ساعات",
+              "duration": "60 دقيقة",
+              "summary": "Knapsack، LIS، LCS، وتدريب الفريق على Virtual Contests.",
+              "videoUrl": "https://www.youtube.com/results?search_query=Dynamic+Programming+Arabic+ICPC+Beginners",
+              "practiceUrl": "https://codeforces.com/gyms"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "acpc_track",
+      "name": "ACPC Regional",
+      "category": "competitive",
+      "level": "متوسط ← متقدم",
+      "accentHex": "0D9488",
+      "icon": "globe",
+      "tagline": "التأهيل للبطولة العربية والأفريقية ACPC: خوارزميات متقدمة ومسائل 1400–1900.",
+      "aiRole": "مدرب ACPC للبرمجة التنافسية. ساعد في تحليل مسائل 1400–1900، Segment Trees، DP على الأشجار، واختيار الاستراتيجية المثلى للفريق.",
+      "resources": [
+        {
+          "id": "res_acpc_1",
+          "title": "Codeforces EDU (Segment Tree, DSU, Binary Search)",
+          "type": "sheet",
+          "author": "Codeforces EDU",
+          "url": "https://codeforces.com/edu/courses"
+        },
+        {
+          "id": "res_acpc_2",
+          "title": "CSES Problem Set (أقوى 300 مسألة خوارزميات)",
+          "type": "sheet",
+          "author": "CSES Finland",
+          "url": "https://cses.fi/problemset/"
+        }
+      ],
+      "modules": [
+        {
+          "id": "acpc_m1",
+          "title": "هياكل البيانات المتقدمة (Range Queries)",
+          "subtitle": "Segment Tree, Lazy Propagation, Sparse Table, Fenwick Tree",
+          "lessons": [
+            {
+              "id": "acpc_l1",
+              "title": "Segment Tree & Fenwick Tree (BIT)",
+              "duration": "50 دقيقة",
+              "summary": "تحديث واستعلام سريع في O(log N) لمسائل المصفوفات الضخمة.",
+              "videoUrl": "https://www.youtube.com/results?search_query=Segment+Tree+Arabic+ICPC",
+              "practiceUrl": "https://cses.fi/problemset/"
+            },
+            {
+              "id": "acpc_l2",
+              "title": "Trees: LCA, Binary Lifting & Euler Tour",
+              "duration": "55 دقيقة",
+              "summary": "تحويل الأشجار لمصفوفات وإيجاد السلف المشترك الأصغر.",
+              "videoUrl": "https://www.youtube.com/results?search_query=LCA+Binary+Lifting+Arabic+ICPC",
+              "practiceUrl": "https://cses.fi/problemset/"
+            }
+          ]
+        },
+        {
+          "id": "acpc_m2",
+          "title": "خوارزميات النصوص و DP المتقدم",
+          "subtitle": "KMP, Hashing, Bitmask DP, Digit DP",
+          "lessons": [
+            {
+              "id": "acpc_l3",
+              "title": "String Hashing & KMP & Trie",
+              "duration": "45 دقيقة",
+              "summary": "البحث السريع ومقارنة النصوص في زمن خطي.",
+              "videoUrl": "https://www.youtube.com/results?search_query=KMP+String+Hashing+Trie+Arabic+ICPC",
+              "practiceUrl": "https://codeforces.com/problemset?tags=strings"
+            },
+            {
+              "id": "acpc_l4",
+              "title": "Bitmask DP & Tree DP",
+              "duration": "60 دقيقة",
+              "summary": "تمثيل الحالات بالأقنعة الثنائية وحل مسائل التحسين على الأشجار.",
+              "videoUrl": "https://www.youtube.com/results?search_query=Bitmask+DP+Tree+DP+Arabic+ICPC",
+              "practiceUrl": "https://cses.fi/problemset/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "icpc_world",
+      "name": "ICPC World Track",
+      "category": "competitive",
+      "level": "متقدم",
+      "accentHex": "D97706",
+      "icon": "star",
+      "tagline": "مسار مستوى النهائيات العالمية ICPC: الشبكات المتقدمة، التدفقات، الهندسة الحاسوبية.",
+      "aiRole": "مدرب ICPC متقدم. ركز على البراهين الرياضية، Max Flow، FFT، الهندسة الحاسوبية، وإدارة وقت الفريق.",
+      "resources": [
+        {
+          "id": "res_icpc_1",
+          "title": "CP-Algorithms (المرجع الأشمل للخوارزميات)",
+          "type": "article",
+          "author": "cp-algorithms.com",
+          "url": "https://cp-algorithms.com/"
+        },
+        {
+          "id": "res_icpc_2",
+          "title": "ICPC World Finals Archive (Kattis / CF Gym)",
+          "type": "sheet",
+          "author": "ICPC Archive",
+          "url": "https://codeforces.com/gyms"
+        }
+      ],
+      "modules": [
+        {
+          "id": "icpc_m1",
+          "title": "التدفقات والهندسة الحاسوبية",
+          "subtitle": "Dinic Max Flow, Convex Hull, Geometry",
+          "lessons": [
+            {
+              "id": "icpc_l1",
+              "title": "Network Flow & Bipartite Matching (Dinic)",
+              "duration": "60 دقيقة",
+              "summary": "نمذجة المسائل المعقدة كشبكات تدفق وأقصى مطابقة.",
+              "videoUrl": "https://www.youtube.com/results?search_query=Max+Flow+Dinic+ICPC+Arabic",
+              "practiceUrl": "https://cp-algorithms.com/graph/dinic.html"
+            },
+            {
+              "id": "icpc_l2",
+              "title": "Computational Geometry & Convex Hull",
+              "duration": "55 دقيقة",
+              "summary": "الضرب الاتجاهي، تقاطع القطع المستقيمة، والغلاف المحدب.",
+              "videoUrl": "https://www.youtube.com/results?search_query=Computational+Geometry+ICPC+Arabic",
+              "practiceUrl": "https://cp-algorithms.com/geometry/convex-hull.html"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cpp_lang",
+      "name": "C++",
+      "category": "language",
+      "level": "مبتدئ ← محترف",
+      "accentHex": "0284C7",
+      "icon": "code",
+      "tagline": "لغة الأداء العالي والمسابقات والأنظمة — من الأساسيات حتى OOP و Modern C++.",
+      "aiRole": "معلم C++ صبور للمبتدئ من الصفر. اشرح كل سطر كود ببساطة مع مثال عملي قصير.",
+      "resources": [
+        {
+          "id": "res_cpp_1",
+          "title": "كورس C++ كامل — الزيرو ويب سكول",
+          "type": "youtube",
+          "author": "Elzero Web School",
+          "url": "https://www.youtube.com/results?search_query=Elzero+Web+School+C%2B%2B"
+        },
+        {
+          "id": "res_cpp_2",
+          "title": "أساسيات C++ و OOP — د. عادل نسيم",
+          "type": "youtube",
+          "author": "Adel Nasim",
+          "url": "https://www.youtube.com/results?search_query=%D8%B9%D8%A7%D8%AF%D9%84+%D9%86%D8%B3%D9%8A%D9%85+C%2B%2B+OOP"
+        }
+      ],
+      "modules": [
+        {
+          "id": "cpp_m1",
+          "title": "أساسيات اللغة والذاكرة",
+          "subtitle": "Variables, Control Flow, Functions, Pointers",
+          "lessons": [
+            {
+              "id": "cpp_l1",
+              "title": "المتغيرات وأنواع البيانات والإدخال والإخراج",
+              "duration": "25 دقيقة",
+              "summary": "البداية العملية مع cin و cout والأنواع الأساسية.",
+              "videoUrl": "https://www.youtube.com/results?search_query=Elzero+C%2B%2B+variables",
+              "practiceUrl": "https://www.onlinegdb.com/online_c++_compiler"
+            },
+            {
+              "id": "cpp_l2",
+              "title": "المؤشرات والمراجع (Pointers & References)",
+              "duration": "40 دقيقة",
+              "summary": "فهم عناوين الذاكرة وكيفية تمرير المتغيرات بالمرجع.",
+              "videoUrl": "https://www.youtube.com/results?search_query=Elzero+C%2B%2B+pointers",
+              "practiceUrl": "https://www.onlinegdb.com/online_c++_compiler"
+            },
+            {
+              "id": "cpp_l3",
+              "title": "البرمجة كائنية التوجه (OOP: Classes, Inheritance, Polymorphism)",
+              "duration": "50 دقيقة",
+              "summary": "بناء الكلاسات والوراثة وتعدد الأشكال في C++.",
+              "videoUrl": "https://www.youtube.com/results?search_query=%D8%B9%D8%A7%D8%AF%D9%84+%D9%86%D8%B3%D9%8A%D9%85+OOP+C%2B%2B",
+              "practiceUrl": "https://www.onlinegdb.com/online_c++_compiler"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c_lang",
+      "name": "C",
+      "category": "language",
+      "level": "مبتدئ ← متوسط",
+      "accentHex": "475569",
+      "icon": "cpu",
+      "tagline": "أم اللغات البرمجية — لفهم الذاكرة والأنظمة المدمجة (Embedded Systems) ونظام التشغيل.",
+      "aiRole": "معلم لغة C. اشرح printf/scanf، المؤشرات، malloc/free، و Structs بأسلوب مبسط وواضح.",
+      "resources": [
+        {
+          "id": "res_c_1",
+          "title": "CS50 بالعربي + لغة C من الصفر",
+          "type": "youtube",
+          "author": "CS50 Arabic",
+          "url": "https://www.youtube.com/results?search_query=CS50+%D8%A8%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A+%D9%84%D8%BA%D8%A9+C"
+        }
+      ],
+      "modules": [
+        {
+          "id": "c_m1",
+          "title": "أساسيات C والذاكرة الديناميكية",
+          "subtitle": "printf/scanf, Pointers, Structs, malloc",
+          "lessons": [
+            {
+              "id": "c_l1",
+              "title": "الإدخال والإخراج في C (printf / scanf)",
+              "duration": "25 دقيقة",
+              "summary": "محددات التنسيق %d, %f, %s وأساسيات لغة C.",
+              "videoUrl": "https://www.youtube.com/results?search_query=%D8%AA%D8%B9%D9%84%D9%85+%D9%84%D8%BA%D8%A9+C+%D9%85%D9%86+%D8%A7%D9%84%D8%B5%D9%81%D8%B1",
+              "practiceUrl": "https://www.onlinegdb.com/online_c_compiler"
+            },
+            {
+              "id": "c_l2",
+              "title": "Pointers, Arrays & Dynamic Memory (malloc / free)",
+              "duration": "45 دقيقة",
+              "summary": "إدارة الذاكرة يدويًا وتجنب تسريب الذاكرة.",
+              "videoUrl": "https://www.youtube.com/results?search_query=Pointers+in+C+Arabic",
+              "practiceUrl": "https://www.onlinegdb.com/online_c_compiler"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "java_lang",
+      "name": "Java",
+      "category": "language",
+      "level": "مبتدئ ← متقدم",
+      "accentHex": "EA580C",
+      "icon": "coffee",
+      "tagline": "لغة الأنظمة المؤسسية والـ Backend القوي وتطبيقات أندرويد.",
+      "aiRole": "معلم Java للمبتدئين. اشرح OOP، Collections، والـ Exception Handling بأمثلة عملية.",
+      "resources": [
+        {
+          "id": "res_java_1",
+          "title": "كورس Java من الصفر — د. محمد الدسوقي",
+          "type": "youtube",
+          "author": "Mohamed El Desouki",
+          "url": "https://www.youtube.com/results?search_query=%D9%85%D8%AD%D9%85%D8%AF+%D8%A7%D9%84%D8%AF%D8%B3%D9%88%D9%82%D9%8A+Java"
+        }
+      ],
+      "modules": [
+        {
+          "id": "java_m1",
+          "title": "أساسيات Java و OOP",
+          "subtitle": "JDK, Scanner, Classes, Collections",
+          "lessons": [
+            {
+              "id": "java_l1",
+              "title": "أول برنامج Java والمتغيرات و Scanner",
+              "duration": "30 دقيقة",
+              "summary": "فهم class و main وقراءة المدخلات في جافا.",
+              "videoUrl": "https://www.youtube.com/results?search_query=%D9%85%D8%AD%D9%85%D8%AF+%D8%A7%D9%84%D8%AF%D8%B3%D9%88%D9%82%D9%8A+Java+1",
+              "practiceUrl": "https://www.onlinegdb.com/online_java_compiler"
+            },
+            {
+              "id": "java_l2",
+              "title": "OOP و Collections (ArrayList, HashMap)",
+              "duration": "45 دقيقة",
+              "summary": "بناء الكائنات واستخدام أشهر هياكل البيانات في جافا.",
+              "videoUrl": "https://www.youtube.com/results?search_query=Java+OOP+Collections+Arabic",
+              "practiceUrl": "https://www.onlinegdb.com/online_java_compiler"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "csharp_lang",
+      "name": "C#",
+      "category": "language",
+      "level": "مبتدئ ← متقدم",
+      "accentHex": "059669",
+      "icon": "layers",
+      "tagline": "لغة Microsoft لبناء مواقع .NET، تطبيقات Windows، وألعاب Unity.",
+      "aiRole": "معلم C# و .NET. اشرح الأساسيات، OOP، و LINQ بأسلوب مبسط مع أمثلة واضحة.",
+      "resources": [
+        {
+          "id": "res_cs_1",
+          "title": "كورس C# كامل بالعربي — عصام عبد النبي / خالد السعداني",
+          "type": "youtube",
+          "author": "Metigator / Essam",
+          "url": "https://www.youtube.com/results?search_query=Metigator+C%23+Arabic"
+        }
+      ],
+      "modules": [
+        {
+          "id": "cs_m1",
+          "title": "أساسيات C# و LINQ",
+          "subtitle": "Console, OOP, Properties, LINQ",
+          "lessons": [
+            {
+              "id": "cs_l1",
+              "title": "الأساسيات والأنواع و Console.ReadLine",
+              "duration": "30 دقيقة",
+              "summary": "كتابة أول برنامج C# وفهم المتغيرات والشروط.",
+              "videoUrl": "https://www.youtube.com/results?search_query=C%23+beginners+Arabic",
+              "practiceUrl": "https://www.onlinegdb.com/online_csharp_compiler"
+            },
+            {
+              "id": "cs_l2",
+              "title": "OOP و LINQ و Async/Await",
+              "duration": "45 دقيقة",
+              "summary": "التعامل الاحترافي مع البيانات والبرمجة غير المتزامنة.",
+              "videoUrl": "https://www.youtube.com/results?search_query=C%23+LINQ+Arabic+Metigator",
+              "practiceUrl": "https://www.onlinegdb.com/online_csharp_compiler"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "python_lang",
+      "name": "Python",
+      "category": "language",
+      "level": "مبتدئ ← AI & Backend",
+      "accentHex": "2563EB",
+      "icon": "terminal",
+      "tagline": "أسهل لغة للبداية وأقوى لغة في الذكاء الاصطناعي والـ Automation والـ Backend.",
+      "aiRole": "معلم Python للمبتدئين. اشرح الكود النظيف، القوائم والقواميس، وتطبيقات الـ AI والـ Automation.",
+      "resources": [
+        {
+          "id": "res_py_1",
+          "title": "كورس Python كامل — الزيرو ويب سكول",
+          "type": "youtube",
+          "author": "Elzero Web School",
+          "url": "https://www.youtube.com/results?search_query=Elzero+Web+School+Mastering+Python"
+        }
+      ],
+      "modules": [
+        {
+          "id": "py_m1",
+          "title": "أساسيات بايثون وهياكل البيانات",
+          "subtitle": "Variables, Lists, Dicts, Functions, OOP",
+          "lessons": [
+            {
+              "id": "py_l1",
+              "title": "المتغيرات والـ Lists و Dictionaries",
+              "duration": "30 دقيقة",
+              "summary": "أقوى أدوات بايثون للتعامل السريع مع البيانات.",
+              "videoUrl": "https://www.youtube.com/results?search_query=Elzero+Python+Lists+Dictionary",
+              "practiceUrl": "https://www.onlinegdb.com/online_python_compiler"
+            },
+            {
+              "id": "py_l2",
+              "title": "الدوال والملفات وبداية مكتبات الـ AI (NumPy)",
+              "duration": "40 دقيقة",
+              "summary": "كتابة دوال مرنة وقراءة الملفات والتمهيد للذكاء الاصطناعي.",
+              "videoUrl": "https://www.youtube.com/results?search_query=Python+NumPy+Arabic+beginners",
+              "practiceUrl": "https://www.onlinegdb.com/online_python_compiler"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "html_lang",
+      "name": "HTML",
+      "category": "web",
+      "level": "تأسيس الويب",
+      "accentHex": "DC2626",
+      "icon": "layout",
+      "tagline": "الهيكل الأساسي لكل صفحة ويب — HTML5، الوسوم الدلالية، والنماذج.",
+      "aiRole": "معلم HTML5 للمبتدئين. اشرح هيكل الصفحات والوسوم الدلالية بأمثلة عملية.",
+      "resources": [
+        {
+          "id": "res_html_1",
+          "title": "كورس HTML 2021+ كامل — الزيرو ويب سكول",
+          "type": "youtube",
+          "author": "Elzero Web School",
+          "url": "https://www.youtube.com/results?search_query=Elzero+Web+School+HTML"
+        }
+      ],
+      "modules": [
+        {
+          "id": "html_m1",
+          "title": "بناء هيكل الموقع الاحترافي",
+          "subtitle": "Tags, Forms, Semantic HTML5",
+          "lessons": [
+            {
+              "id": "html_l1",
+              "title": "العناصر الأساسية والروابط والصور والجداول",
+              "duration": "30 دقيقة",
+              "summary": "إنشاء أول صفحة ويب كاملة منظمة.",
+              "videoUrl": "https://www.youtube.com/results?search_query=Elzero+HTML+Lesson+1",
+              "practiceUrl": "https://developer.mozilla.org/en-US/docs/Web/HTML"
+            },
+            {
+              "id": "html_l2",
+              "title": "النماذج (Forms) و Semantic HTML5",
+              "duration": "30 دقيقة",
+              "summary": "بناء فورم تسجيل دخول وتنظيم الصفحة لمحركات البحث.",
+              "videoUrl": "https://www.youtube.com/results?search_query=Elzero+HTML+Forms+Semantic",
+              "practiceUrl": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/form"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "css_lang",
+      "name": "CSS",
+      "category": "web",
+      "level": "تصميم الويب",
+      "accentHex": "0891B2",
+      "icon": "palette",
+      "tagline": "تصميم واجهات عصرية متجاوبة — Flexbox، Grid، Animations، و Glassmorphism.",
+      "aiRole": "معلم CSS حديث. ركز على Flexbox و Grid والتصميم المتجاوب.",
+      "resources": [
+        {
+          "id": "res_css_1",
+          "title": "كورس CSS كامل — الزيرو ويب سكول",
+          "type": "youtube",
+          "author": "Elzero Web School",
+          "url": "https://www.youtube.com/results?search_query=Elzero+Web+School+CSS"
+        }
+      ],
+      "modules": [
+        {
+          "id": "css_m1",
+          "title": "التخطيط المتجاوب والتصميم الحديث",
+          "subtitle": "Box Model, Flexbox, CSS Grid, Media Queries",
+          "lessons": [
+            {
+              "id": "css_l1",
+              "title": "Box Model و Flexbox",
+              "duration": "35 دقيقة",
+              "summary": "توزيع العناصر بمرونة واحترافية على كل الشاشات.",
+              "videoUrl": "https://www.youtube.com/results?search_query=Elzero+CSS+Flexbox",
+              "practiceUrl": "https://flexboxfroggy.com/"
+            },
+            {
+              "id": "css_l2",
+              "title": "CSS Grid و Responsive Design",
+              "duration": "40 دقيقة",
+              "summary": "بناء تخطيطات شبكية متجاوبة للموبايل والكمبيوتر.",
+              "videoUrl": "https://www.youtube.com/results?search_query=Elzero+CSS+Grid",
+              "practiceUrl": "https://cssgridgarden.com/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "js_lang",
+      "name": "JavaScript",
+      "category": "web",
+      "level": "مبتدئ ← متقدم",
+      "accentHex": "CA8A04",
+      "icon": "bolt",
+      "tagline": "عقل الويب التفاعلي — ES6+، DOM، Async/Await، وربط الـ APIs.",
+      "aiRole": "معلم JavaScript حديثة (ES6+). اشرح الـ DOM والـ Promises والـ Fetch API ببساطة.",
+      "resources": [
+        {
+          "id": "res_js_1",
+          "title": "كورس JavaScript Bootcamp — الزيرو ويب سكول",
+          "type": "youtube",
+          "author": "Elzero Web School",
+          "url": "https://www.youtube.com/results?search_query=Elzero+Web+School+JavaScript+Bootcamp"
+        }
+      ],
+      "modules": [
+        {
+          "id": "js_m1",
+          "title": "أساسيات JS الحديثة والـ DOM",
+          "subtitle": "let/const, Functions, DOM, Fetch API",
+          "lessons": [
+            {
+              "id": "js_l1",
+              "title": "المتغيرات والدوال والمصفوفات (map / filter / reduce)",
+              "duration": "40 دقيقة",
+              "summary": "التفكير الحديث في JavaScript باستخدام دوال المصفوفات.",
+              "videoUrl": "https://www.youtube.com/results?search_query=Elzero+JavaScript+Higher+Order+Functions",
+              "practiceUrl": "https://javascript.info/"
+            },
+            {
+              "id": "js_l2",
+              "title": "DOM Manipulation & Async / Fetch API",
+              "duration": "45 دقيقة",
+              "summary": "التحكم في الصفحة وجلب البيانات الحية من السيرفرات.",
+              "videoUrl": "https://www.youtube.com/results?search_query=Elzero+JavaScript+Fetch+Async+Await",
+              "practiceUrl": "https://javascript.info/async"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "react_lang",
+      "name": "React",
+      "category": "web",
+      "level": "تطبيقات ويب حديثة",
+      "accentHex": "06B6D4",
+      "icon": "atom",
+      "tagline": "أشهر مكتبة لبناء واجهات الويب التفاعلية — Components، Hooks، و State Management.",
+      "aiRole": "مهندس Frontend خبير في React 19. اشرح الـ Components والـ Hooks ومراجعة كود JSX بوضوح.",
+      "resources": [
+        {
+          "id": "res_react_1",
+          "title": "كورس React JS بالعربي (أكاديمية ترميز / كودزيلا)",
+          "type": "youtube",
+          "author": "Tarmeez Academy",
+          "url": "https://www.youtube.com/results?search_query=%D8%AA%D8%B1%D9%85%D9%8A%D8%B2+React+JS"
+        },
+        {
+          "id": "res_react_2",
+          "title": "التوثيق الرسمي التفاعلي لـ React",
+          "type": "article",
+          "author": "react.dev",
+          "url": "https://react.dev/learn"
+        }
+      ],
+      "modules": [
+        {
+          "id": "react_m1",
+          "title": "أساسيات React الحديثة",
+          "subtitle": "JSX, Props, useState, useEffect",
+          "lessons": [
+            {
+              "id": "react_l1",
+              "title": "Components, JSX & Props",
+              "duration": "35 دقيقة",
+              "summary": "تقسيم واجهة الموقع لمكونات قابلة لإعادة الاستخدام.",
+              "videoUrl": "https://www.youtube.com/results?search_query=React+Components+Props+Arabic",
+              "practiceUrl": "https://react.dev/learn"
+            },
+            {
+              "id": "react_l2",
+              "title": "Hooks (useState, useEffect) وبناء مشروع حقيقي",
+              "duration": "50 دقيقة",
+              "summary": "إدارة الحالة وجلب البيانات من API داخل React.",
+              "videoUrl": "https://www.youtube.com/results?search_query=React+useState+useEffect+Arabic",
+              "practiceUrl": "https://react.dev/learn"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

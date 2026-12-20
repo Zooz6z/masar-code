@@ -41,6 +41,9 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
   @override
   void initState() {
     super.initState();
+    _searchCtrl.addListener(() {
+      if (mounted) setState(() {});
+    });
     _loadDefaultVideosForTrack(widget.activeTrack);
   }
 
@@ -117,253 +120,259 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
       'SQL كورس كامل',
     ];
 
-    return GestureDetector(
-      onTap: () => FocusScope.of(context).unfocus(),
-      behavior: HitTestBehavior.translucent,
-      child: CustomScrollView(
-        controller: widget.scrollController,
-        physics: AppTheme.smoothPhysics,
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        cacheExtent: 600,
-        slivers: [
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 118, 16, 12),
-            sliver: SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  CleanCard(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'ابحث وشاهد من YouTube مباشرة',
-                          style: TextStyle(
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: _searchCtrl,
-                                textInputAction: TextInputAction.search,
-                                onSubmitted: _runYtSearch,
-                                decoration: InputDecoration(
-                                  hintText: 'ابحث عن أي كورس أو درس برمجي...',
-                                  prefixIcon: const Icon(
-                                    CupertinoIcons.search,
-                                    size: 18,
-                                  ),
-                                  isDense: true,
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            FilledButton(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: accent,
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 14, vertical: 13),
-                              ),
-                              onPressed: () {
-                                Haptics.tap();
-                                FocusScope.of(context).unfocus();
-                                _runYtSearch(_searchCtrl.text);
-                              },
-                              child: const Text('بحث'),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        SizedBox(
-                          height: 34,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            physics: const BouncingScrollPhysics(),
-                            itemCount: quickTopics.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(width: 8),
-                            itemBuilder: (_, idx) => ActionChip(
-                              label: Text(
-                                quickTopics[idx],
-                                style: const TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              onPressed: () {
-                                Haptics.tap();
-                                _searchCtrl.text = quickTopics[idx];
-                                _runYtSearch(quickTopics[idx]);
-                              },
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _lastQuery.isEmpty
-                              ? 'فيديوهات مقترحة'
-                              : 'نتائج: $_lastQuery',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      if (_searchingYt)
-                        SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: accent,
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          if (!_searchingYt && _ytResults.isEmpty)
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 128),
-              sliver: SliverToBoxAdapter(
-                child: CleanCard(
+    return CustomScrollView(
+      controller: widget.scrollController,
+      physics: AppTheme.smoothPhysics,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      cacheExtent: 600,
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 118, 16, 12),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CleanCard(
+                  padding: const EdgeInsets.all(14),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(CupertinoIcons.play_rectangle,
-                          size: 36, color: accent),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'جرب البحث عن أي درس برمجي بالأعلى',
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                      Text(
+                        bidiSafe('ابحث وشاهد من YouTube مباشرة'),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
-                      const SizedBox(height: 8),
-                      OutlinedButton.icon(
-                        onPressed: () =>
-                            _openUrl('https://www.youtube.com'),
-                        icon: const Icon(CupertinoIcons.globe, size: 16),
-                        label: const Text('فتح يوتيوب خارجياً'),
+                      const SizedBox(height: 10),
+                      GlassSearchField(
+                        controller: _searchCtrl,
+                        hintText: 'ابحث عن أي كورس أو درس برمجي...',
+                        accent: accent,
+                        showClear: _searchCtrl.text.isNotEmpty,
+                        onClear: () {
+                          Haptics.tap();
+                          _searchCtrl.clear();
+                        },
+                        onSubmitted: (v) {
+                          FocusScope.of(context).unfocus();
+                          _runYtSearch(v);
+                        },
+                        onSearchPressed: () {
+                          Haptics.tap();
+                          FocusScope.of(context).unfocus();
+                          _runYtSearch(_searchCtrl.text);
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: 34,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          physics: const BouncingScrollPhysics(),
+                          itemCount: quickTopics.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(width: 8),
+                          itemBuilder: (_, idx) {
+                            final topic = quickTopics[idx];
+                            final activeChip = _lastQuery == topic;
+                            return GestureDetector(
+                              onTap: () {
+                                Haptics.tap();
+                                _searchCtrl.text = topic;
+                                _runYtSearch(topic);
+                              },
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 180),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: activeChip
+                                      ? accent
+                                      : (isDark
+                                          ? Colors.white.withValues(alpha: 0.07)
+                                          : const Color(0xFFEFF3F9)),
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(
+                                    color: activeChip
+                                        ? accent
+                                        : (isDark
+                                            ? Colors.white
+                                                .withValues(alpha: 0.10)
+                                            : Colors.black
+                                                .withValues(alpha: 0.06)),
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  bidiSafe(topic),
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: activeChip ? Colors.white : null,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        bidiSafe(
+                          _lastQuery.isEmpty
+                              ? 'فيديوهات مقترحة'
+                              : 'نتائج: $_lastQuery',
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    if (_searchingYt)
+                      SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: accent,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (!_searchingYt && _ytResults.isEmpty)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 128),
+            sliver: SliverToBoxAdapter(
+              child: CleanCard(
+                child: Column(
+                  children: [
+                    Icon(CupertinoIcons.play_rectangle,
+                        size: 36, color: accent),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'جرب البحث عن أي درس برمجي بالأعلى',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: () => _openUrl('https://www.youtube.com'),
+                      icon: const Icon(CupertinoIcons.globe, size: 16),
+                      label: const Text('فتح يوتيوب خارجياً'),
+                    ),
+                  ],
+                ),
               ),
-            )
-          else
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 128),
-              sliver: SliverList.builder(
-                itemCount: _ytResults.length,
-                itemBuilder: (_, idx) {
-                  final v = _ytResults[idx];
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: CleanCard(
-                      padding: const EdgeInsets.all(10),
-                      onTap: () => _openVideo(v),
-                      child: Row(
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(14),
-                            child: SizedBox(
-                              width: 126,
-                              height: 74,
-                              child: Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  Image.network(
-                                    v.thumbnailUrl,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => Container(
-                                      color: Colors.black26,
-                                      child: const Icon(
-                                        CupertinoIcons.play_fill,
-                                        color: Colors.white54,
-                                      ),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    bottom: 4,
-                                    left: 4,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color:
-                                            Colors.black.withValues(alpha: 0.78),
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Text(
-                                        v.durationLabel,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 128),
+            sliver: SliverList.builder(
+              itemCount: _ytResults.length,
+              itemBuilder: (_, idx) {
+                final v = _ytResults[idx];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: CleanCard(
+                    padding: const EdgeInsets.all(10),
+                    onTap: () => _openVideo(v),
+                    child: Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: SizedBox(
+                            width: 126,
+                            height: 74,
+                            child: Stack(
+                              fit: StackFit.expand,
                               children: [
-                                Text(
-                                  v.title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w800,
-                                    height: 1.35,
+                                Image.network(
+                                  v.thumbnailUrl,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Container(
+                                    color: Colors.black26,
+                                    child: const Icon(
+                                      CupertinoIcons.play_fill,
+                                      color: Colors.white54,
+                                    ),
                                   ),
                                 ),
-                                const SizedBox(height: 5),
-                                Text(
-                                  v.author,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color:
-                                        isDark ? Colors.white60 : Colors.black54,
+                                Positioned(
+                                  bottom: 4,
+                                  left: 4,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color:
+                                          Colors.black.withValues(alpha: 0.78),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      v.durationLabel,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                bidiSafe(v.title),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w800,
+                                  height: 1.38,
+                                ),
+                              ),
+                              const SizedBox(height: 5),
+                              Text(
+                                bidiSafe(v.author),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color:
+                                      isDark ? Colors.white60 : Colors.black54,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                  );
-                },
-              ),
+                  ),
+                );
+              },
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }

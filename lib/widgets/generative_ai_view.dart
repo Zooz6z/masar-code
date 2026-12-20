@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../services/haptics_service.dart';
+import '../theme/app_theme.dart';
 
 /// Renders AI mentor responses as structured generative UI components:
 /// - Syntax-styled dark Code Cards with language pill & copy button
@@ -84,7 +85,7 @@ class GenerativeAiView extends StatelessWidget {
         return Padding(
           padding: const EdgeInsets.only(top: 2),
           child: Text(
-            block.content,
+            bidiSafe(block.content),
             style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: 15,
@@ -454,13 +455,13 @@ class _InlineRichText extends StatelessWidget {
 
     for (final match in tokenRegex.allMatches(text)) {
       if (match.start > lastEnd) {
-        spans.add(TextSpan(text: text.substring(lastEnd, match.start)));
+        spans.add(TextSpan(text: bidiSafe(text.substring(lastEnd, match.start))));
       }
       final token = match.group(0)!;
       if (token.startsWith('**') && token.endsWith('**')) {
         spans.add(
           TextSpan(
-            text: token.substring(2, token.length - 2),
+            text: bidiSafe(token.substring(2, token.length - 2)),
             style: TextStyle(
               fontWeight: FontWeight.w800,
               color: isDark ? Colors.white : const Color(0xFF0F172A),
@@ -497,7 +498,7 @@ class _InlineRichText extends StatelessWidget {
     }
 
     if (lastEnd < text.length) {
-      spans.add(TextSpan(text: text.substring(lastEnd)));
+      spans.add(TextSpan(text: bidiSafe(text.substring(lastEnd))));
     }
 
     return Text.rich(

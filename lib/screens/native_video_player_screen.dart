@@ -11,12 +11,8 @@ import '../services/haptics_service.dart';
 import '../services/youtube_engine_service.dart';
 import '../theme/app_theme.dart';
 
-/// Full Native YouTube Player powered by youtube_explode_dart + Android ExoPlayer (video_player).
-/// Features:
-/// - Real YT search results with thumbnails, durations, and Up Next queue
-/// - Full native player controls: Play/Pause, Seekbar, -10s/+10s skip, Speed (0.75x-2x), Mute, Fullscreen Landscape
-/// - Automatic zero-fail embed fallback if YouTube throttles a direct muxed stream
-/// - Uses pure Scaffold (no GlassScaffold over PlatformView/Texture) for zero lag and zero crashes
+/// Full Native YouTube Player powered by youtube_explode_dart + Android ExoPlayer.
+/// Includes Error-153-proof Referer-compliant HTML embed fallback when a direct stream is throttled.
 class NativeVideoPlayerScreen extends StatefulWidget {
   final String title;
   final String urlOrQuery;
@@ -119,7 +115,6 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
       return;
     }
 
-    // Search YouTube natively via youtube_explode_dart and auto-play the #1 result!
     final query = _yt.extractSearchQuery(widget.urlOrQuery, widget.title);
     final results = await _yt.searchVideos(query, limit: 14);
     if (!mounted) return;
@@ -163,8 +158,12 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
       try {
         final ctrl = VideoPlayerController.networkUrl(
           Uri.parse(stream.directUrl!),
+          httpHeaders: const {
+            'User-Agent':
+                'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36',
+          },
         );
-        await ctrl.initialize().timeout(const Duration(seconds: 15));
+        await ctrl.initialize().timeout(const Duration(seconds: 7));
         if (!mounted) {
           await ctrl.dispose();
           return;
@@ -181,19 +180,45 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
         _scheduleAutoHide();
         return;
       } catch (_) {
-        // Fall through cleanly to embedded HD player
+        // Fall through cleanly to Error-153-proof HD player
       }
     }
 
     _activateEmbedFallback(video.videoId);
   }
 
+  /// Error-153-proof YouTube embed player using loadHtmlString with a valid HTTPS baseUrl
+  /// and strict-origin-when-cross-origin referrer policy.
   void _activateEmbedFallback(String videoId) {
-    final embedUrl =
-        'https://www.youtube-nocookie.com/embed/$videoId?autoplay=1&rel=0&playsinline=1&modestbranding=1';
+    final html = '''
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="referrer" content="origin">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; background: #000; overflow: hidden; }
+    iframe { width: 100%; height: 100%; border: 0; }
+  </style>
+</head>
+<body>
+  <iframe
+    src="https://www.youtube-nocookie.com/embed/$videoId?autoplay=1&rel=0&playsinline=1&modestbranding=1&fs=1"
+    referrerpolicy="strict-origin-when-cross-origin"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+    allowfullscreen>
+  </iframe>
+</body>
+</html>
+''';
+
     final webCtrl = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(Colors.black)
+      ..setUserAgent(
+        'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36',
+      )
       ..setNavigationDelegate(
         NavigationDelegate(
           onNavigationRequest: (req) {
@@ -206,14 +231,14 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
           },
         ),
       )
-      ..loadRequest(Uri.parse(embedUrl));
+      ..loadHtmlString(html, baseUrl: 'https://masarcode.app');
 
     if (!mounted) return;
     setState(() {
       _embedCtrl = webCtrl;
       _useEmbedFallback = true;
       _loadingVideo = false;
-      _qualityLabel = 'HD Embed';
+      _qualityLabel = 'HD';
     });
   }
 
@@ -324,7 +349,7 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
             CircularProgressIndicator(color: widget.accent),
             const SizedBox(height: 12),
             const Text(
-              'جاري تجهيز البث المباشر للفيديو...',
+              'جاري تجهيز المشغل الأصلي...',
               style: TextStyle(color: Colors.white70, fontSize: 13),
             ),
           ],
@@ -344,7 +369,7 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
               child: Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.6),
+                  color: Colors.black.withValues(alpha: 0.65),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
@@ -381,7 +406,8 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
             if (_currentVideo != null) ...[
               const SizedBox(height: 12),
               FilledButton(
-                onPressed: () => _activateEmbedFallback(_currentVideo!.videoId),
+                onPressed: () =>
+                    _activateEmbedFallback(_currentVideo!.videoId),
                 child: const Text('تشغيل بالمشغّل البديل'),
               ),
             ],
@@ -407,12 +433,8 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
                 child: VideoPlayer(ctrl),
               ),
             ),
-
-            // Buffering spinner
             if (val.isBuffering)
               CircularProgressIndicator(color: widget.accent),
-
-            // Full Native Controls Overlay
             AnimatedOpacity(
               opacity: _showControls ? 1.0 : 0.0,
               duration: const Duration(milliseconds: 180),
@@ -425,7 +447,7 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
                       end: Alignment.bottomCenter,
                       colors: [
                         Colors.black.withValues(alpha: 0.65),
-                        Colors.black.withValues(alpha: 0.15),
+                        Colors.black.withValues(alpha: 0.12),
                         Colors.black.withValues(alpha: 0.80),
                       ],
                     ),
@@ -433,7 +455,6 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      // Top bar inside player
                       Padding(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 6),
@@ -449,7 +470,7 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
-                                color: widget.accent.withValues(alpha: 0.85),
+                                color: widget.accent.withValues(alpha: 0.88),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
@@ -503,8 +524,6 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
                           ],
                         ),
                       ),
-
-                      // Center Transport: -10s | Play/Pause | +10s
                       Directionality(
                         textDirection: TextDirection.ltr,
                         child: Row(
@@ -543,8 +562,6 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
                           ],
                         ),
                       ),
-
-                      // Bottom Seekbar & Fullscreen
                       Directionality(
                         textDirection: TextDirection.ltr,
                         child: Padding(
@@ -648,7 +665,7 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
           icon: const Icon(CupertinoIcons.chevron_right, size: 20),
         ),
         title: Text(
-          _currentVideo?.title ?? widget.title,
+          bidiSafe(_currentVideo?.title ?? widget.title),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
@@ -668,7 +685,6 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
             aspectRatio: 16 / 9,
             child: _buildPlayerSurface(),
           ),
-
           if (_currentVideo != null)
             Container(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
@@ -677,7 +693,7 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    _currentVideo!.title,
+                    bidiSafe(_currentVideo!.title),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -694,7 +710,8 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          '${_currentVideo!.author} • ${_currentVideo!.durationLabel}',
+                          bidiSafe(
+                              '${_currentVideo!.author} • ${_currentVideo!.durationLabel}'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -708,7 +725,6 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
                 ],
               ),
             ),
-
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
             child: Row(
@@ -733,7 +749,6 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
               ],
             ),
           ),
-
           Expanded(
             child: ListView.builder(
               physics: AppTheme.smoothPhysics,
@@ -805,18 +820,19 @@ class _NativeVideoPlayerScreenState extends State<NativeVideoPlayerScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                v.title,
+                                bidiSafe(v.title),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 13,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w800,
                                   color: isPlayingNow ? widget.accent : null,
+                                  height: 1.35,
                                 ),
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                v.author,
+                                bidiSafe(v.author),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(

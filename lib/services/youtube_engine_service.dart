@@ -46,7 +46,6 @@ class YoutubeEngineService {
 
   final Map<String, List<YtVideoItem>> _searchCache = {};
 
-  /// Extracts either a direct YouTube videoId OR a search query from any URL/text.
   String? extractVideoId(String rawUrlOrId) {
     final trimmed = rawUrlOrId.trim();
     if (trimmed.isEmpty) return null;
@@ -135,17 +134,42 @@ class YoutubeEngineService {
   Future<YtResolvedStream> resolvePlayableStream(String videoId) async {
     final yt = YoutubeExplode();
     try {
-      final manifest = await yt.videos.streams.getManifest(videoId);
+      // Official 3.1.0 fast clients: androidVr (direct MP4 muxed) + safari (clean HLS)
+      final manifest = await yt.videos.streams
+          .getManifest(
+            videoId,
+            ytClients: [
+              YoutubeApiClient.androidVr,
+              YoutubeApiClient.safari,
+            ],
+          )
+          .timeout(const Duration(seconds: 7));
+
+      // Prefer direct muxed MP4 first for instant ExoPlayer startup
       if (manifest.muxed.isNotEmpty) {
         final best = manifest.muxed.withHighestBitrate();
         return YtResolvedStream(
           directUrl: best.url.toString(),
-          qualityLabel: best.qualityLabel,
+          qualityLabel:
+              best.qualityLabel.isNotEmpty ? best.qualityLabel : 'HD',
+          videoId: videoId,
+        );
+      }
+
+      final hlsMuxed = manifest.hls.whereType<HlsMuxedStreamInfo>().toList();
+      if (hlsMuxed.isNotEmpty) {
+        final bestHls = hlsMuxed.withHighestBitrate();
+        final label = bestHls.qualityLabel.isNotEmpty
+            ? '${bestHls.qualityLabel} HLS'
+            : 'HD HLS';
+        return YtResolvedStream(
+          directUrl: bestHls.url.toString(),
+          qualityLabel: label,
           videoId: videoId,
         );
       }
     } catch (_) {
-      // Fallback handled cleanly by embed mode inside NativeVideoPlayerScreen
+      // Fallback handled cleanly inside NativeVideoPlayerScreen
     } finally {
       yt.close();
     }

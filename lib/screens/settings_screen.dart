@@ -193,17 +193,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                       const SizedBox(height: 10),
-                      TextField(
+                      GlassSearchField(
+                        hintText: 'ابحث باسم الموديل...',
+                        accent: accent,
                         onChanged: (v) => setSheetState(() => search = v),
-                        decoration: InputDecoration(
-                          hintText: 'ابحث باسم الموديل...',
-                          prefixIcon:
-                              const Icon(CupertinoIcons.search, size: 18),
-                          isDense: true,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
                       ),
                     ],
                   ),
@@ -357,10 +350,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final timeStr =
         '${widget.notifSettings.hour.toString().padLeft(2, '0')}:${widget.notifSettings.minute.toString().padLeft(2, '0')}';
 
-    return GestureDetector(
-      onTap: () => FocusScope.of(context).unfocus(),
-      behavior: HitTestBehavior.translucent,
-      child: ListView(
+    return ListView(
         controller: widget.scrollController,
         physics: AppTheme.smoothPhysics,
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -395,8 +385,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'الوضع الليلي (Dark Mode)',
+                      Text(
+                        bidiSafe('الوضع الليلي (Dark Mode)'),
                         style: TextStyle(
                             fontSize: 15, fontWeight: FontWeight.w800),
                       ),
@@ -431,8 +421,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'إعدادات المدرب الذكي (AI API)',
+                Text(
+                  bidiSafe('إعدادات المدرب الذكي (AI API)'),
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 10),
@@ -759,15 +749,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               color: Colors.grey,
                             ),
                           ),
-                          const Text(
-                            'م. زياد صابر (Eng. Zeyad Saber)',
+                          Text(
+                            bidiSafe('م. زياد صابر (Eng. Zeyad Saber)'),
                             style: TextStyle(
                               fontSize: 15.5,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
                           Text(
-                            'مسار كود • الإصدار v3.4.0',
+                            'مسار كود • الإصدار v3.6.0',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -781,7 +771,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'تطبيق "مسار كود" منصة عربية متكاملة لتعلم البرمجة والمسابقات البرمجية بتصميم Liquid Glass انسيابي، ومشغّل فيديو داخلي، وربط مباشر بـ roadmap.sh و Codeforces API، ومدرب ذكاء اصطناعي تفاعلي.',
+                  bidiSafe('تطبيق "مسار كود" منصة عربية متكاملة لتعلم البرمجة والمسابقات البرمجية بتصميم Liquid Glass انسيابي، ومشغّل فيديو داخلي، وربط مباشر بـ roadmap.sh و Codeforces API، ومدرب ذكاء اصطناعي تفاعلي.'),
                   style: TextStyle(
                     fontSize: 13,
                     height: 1.55,
@@ -808,7 +798,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
         ],
-      ),
     );
   }
 }

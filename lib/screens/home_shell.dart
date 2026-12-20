@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../models/track_models.dart';
@@ -66,19 +67,36 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _selectedTab = 0;
   TrackLesson? _focusedLessonForAi;
+  bool _compactBar = false;
 
   late final List<ScrollController> _scrollControllers = List.generate(
     4,
-    (_) => ScrollController(),
+    (index) {
+      final ctrl = ScrollController();
+      ctrl.addListener(() => _handleScroll(index, ctrl));
+      return ctrl;
+    },
   );
-  late final GlassTabBarMinimizeController _minimizeController =
-      GlassTabBarMinimizeController(
-    behavior: GlassBarMinimizeBehavior.onScrollDown,
-  );
+
+  void _handleScroll(int tabIndex, ScrollController ctrl) {
+    if (tabIndex != _selectedTab || !ctrl.hasClients) return;
+    final pos = ctrl.position;
+    if (pos.pixels <= 16 && _compactBar) {
+      setState(() => _compactBar = false);
+      return;
+    }
+    if (pos.userScrollDirection == ScrollDirection.reverse &&
+        pos.pixels > 28 &&
+        !_compactBar) {
+      setState(() => _compactBar = true);
+    } else if (pos.userScrollDirection == ScrollDirection.forward &&
+        _compactBar) {
+      setState(() => _compactBar = false);
+    }
+  }
 
   @override
   void dispose() {
-    _minimizeController.dispose();
     for (final c in _scrollControllers) {
       c.dispose();
     }
@@ -94,10 +112,10 @@ class _HomeShellState extends State<HomeShell> {
 
   void _openLessonInAi(TrackLesson lesson) {
     Haptics.light();
-    _minimizeController.expand();
     setState(() {
       _focusedLessonForAi = lesson;
       _selectedTab = 2;
+      _compactBar = false;
     });
   }
 
@@ -115,7 +133,7 @@ class _HomeShellState extends State<HomeShell> {
           widget.isDark ? GlassStatusBarStyle.light : GlassStatusBarStyle.dark,
       appBar: GlassAppBar(
         title: Text(
-          _appBarTitle,
+          bidiSafe(_appBarTitle),
           style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
         ),
         actions: [
@@ -133,48 +151,61 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ],
       ),
-      bottomBar: keyboardOpen
-          ? null
-          : GlassTabBar.minimizable(
-              selectedIndex: _selectedTab,
-              onTabSelected: (index) {
-                if (index == _selectedTab) return;
-                Haptics.tap();
-                FocusScope.of(context).unfocus();
-                _minimizeController.expand();
-                setState(() => _selectedTab = index);
-              },
-              minimizeController: _minimizeController,
-              scrollController: _scrollControllers[_selectedTab],
-              onMinimizedTabTap: () {
-                Haptics.tap();
-                _minimizeController.expand();
-              },
-              tabs: [
-                GlassTab(
-                  icon: Icon(_selectedTab == 0
-                      ? CupertinoIcons.compass_fill
-                      : CupertinoIcons.compass),
-                  label: 'المسارات',
-                ),
-                GlassTab(
-                  icon: Icon(_selectedTab == 1
-                      ? CupertinoIcons.play_rectangle_fill
-                      : CupertinoIcons.play_rectangle),
-                  label: 'الفيديوهات',
-                ),
-                const GlassTab(
-                  icon: Icon(CupertinoIcons.sparkles),
-                  label: 'المدرب AI',
-                ),
-                GlassTab(
-                  icon: Icon(_selectedTab == 3
-                      ? CupertinoIcons.gear_alt_fill
-                      : CupertinoIcons.gear_alt),
-                  label: 'الإعدادات',
-                ),
-              ],
+      // Keep bottomBar always mounted so opening the keyboard never drops TextField focus!
+      // On scroll down, smoothly scales down to a sleek compact 86% pill while keeping all 4 tabs visible.
+      bottomBar: AnimatedSlide(
+        offset: keyboardOpen
+            ? const Offset(0, 1.5)
+            : (_compactBar ? const Offset(0, 0.14) : Offset.zero),
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        child: AnimatedScale(
+          scale: _compactBar ? 0.86 : 1.0,
+          alignment: Alignment.bottomCenter,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          child: AnimatedOpacity(
+            opacity: keyboardOpen ? 0.0 : (_compactBar ? 0.94 : 1.0),
+            duration: const Duration(milliseconds: 180),
+            child: IgnorePointer(
+              ignoring: keyboardOpen,
+              child: GlassTabBar(
+                selectedIndex: _selectedTab,
+                onTabSelected: (index) {
+                  if (index == _selectedTab) {
+                    if (_compactBar) setState(() => _compactBar = false);
+                    return;
+                  }
+                  Haptics.tap();
+                  FocusScope.of(context).unfocus();
+                  setState(() {
+                    _selectedTab = index;
+                    _compactBar = false;
+                  });
+                },
+                tabs: const [
+                  GlassTab(
+                    icon: Icon(CupertinoIcons.compass_fill),
+                    label: 'المسارات',
+                  ),
+                  GlassTab(
+                    icon: Icon(CupertinoIcons.play_rectangle_fill),
+                    label: 'الفيديوهات',
+                  ),
+                  GlassTab(
+                    icon: Icon(CupertinoIcons.sparkles),
+                    label: 'المدرب AI',
+                  ),
+                  GlassTab(
+                    icon: Icon(CupertinoIcons.gear_alt_fill),
+                    label: 'الإعدادات',
+                  ),
+                ],
+              ),
             ),
+          ),
+        ),
+      ),
       body: IndexedStack(
         index: _selectedTab,
         children: [

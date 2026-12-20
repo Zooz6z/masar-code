@@ -89,7 +89,7 @@ class AiMentorService {
   }
 
   /// Fetches all models from the provider AND probes top candidates against
-  /// the user's real API key so working models are clearly marked at the top!
+  /// the user's real API key so working models are clearly marked at the top.
   Future<List<VerifiedModelInfo>> fetchAndVerifyModels(
     AiProviderSettings settings,
   ) async {
@@ -115,10 +115,20 @@ class AiMentorService {
     final toProbe = <String>[];
     for (final p in preferred) {
       if (allIds.contains(p)) toProbe.add(p);
-      if (toProbe.length >= 5) break;
+      if (toProbe.length >= 7) break;
+    }
+    for (final id in allIds) {
+      if (toProbe.length >= 7) break;
+      if (!toProbe.contains(id) &&
+          id.contains('flash') &&
+          !id.contains('tts') &&
+          !id.contains('image') &&
+          !id.contains('audio')) {
+        toProbe.add(id);
+      }
     }
     if (toProbe.isEmpty) {
-      toProbe.addAll(allIds.take(4));
+      toProbe.addAll(allIds.take(5));
     }
 
     final probeResults = await Future.wait(
@@ -162,7 +172,6 @@ class AiMentorService {
     return [...working, ...untested, ...failed];
   }
 
-  /// Sends a live test prompt to verify API key, Base URL, and Model Name.
   Future<ModelTestResult> testConnection(AiProviderSettings settings) async {
     final key = settings.apiKey.trim();
     if (key.isEmpty) {
@@ -193,9 +202,10 @@ class AiMentorService {
                     ],
                   }
                 ],
+                'generationConfig': {'maxOutputTokens': 8},
               }),
             )
-            .timeout(const Duration(seconds: 20));
+            .timeout(const Duration(seconds: 15));
         sw.stop();
         if (res.statusCode == 200) {
           return ModelTestResult(
@@ -206,7 +216,8 @@ class AiMentorService {
         }
         return ModelTestResult(
           success: false,
-          message: 'فشل الاتصال (كود ${res.statusCode}) — راجع اسم الموديل والمفتاح.',
+          message:
+              'فشل الاتصال (كود ${res.statusCode}) — راجع اسم الموديل والمفتاح.',
           latencyMs: sw.elapsedMilliseconds,
         );
       } else {
@@ -226,7 +237,7 @@ class AiMentorService {
                 'max_tokens': 8,
               }),
             )
-            .timeout(const Duration(seconds: 20));
+            .timeout(const Duration(seconds: 15));
         sw.stop();
         if (res.statusCode == 200) {
           return ModelTestResult(
@@ -237,7 +248,8 @@ class AiMentorService {
         }
         return ModelTestResult(
           success: false,
-          message: 'فشل الاتصال (كود ${res.statusCode}) — راجع Base URL والموديل.',
+          message:
+              'فشل الاتصال (كود ${res.statusCode}) — راجع Base URL والموديل.',
           latencyMs: sw.elapsedMilliseconds,
         );
       }
@@ -251,29 +263,31 @@ class AiMentorService {
     }
   }
 
-  Future<String> askMentor({
+  /// Real-time Server-Sent Events (SSE) token streaming for instant first-word latency.
+  Stream<String> askMentorStream({
     required AiProviderSettings settings,
     required LearningTrack activeTrack,
     required String userPrompt,
     required List<ChatMessage> history,
     TrackLesson? focusedLesson,
-  }) async {
+  }) async* {
     if (settings.apiKey.trim().isEmpty) {
-      return _offlineBeginnerGuidance(activeTrack, userPrompt, focusedLesson);
+      yield _offlineBeginnerGuidance(activeTrack, userPrompt, focusedLesson);
+      return;
     }
 
     final systemInstruction = _buildSystemPrompt(activeTrack, focusedLesson);
 
     try {
       if (settings.providerType == 'gemini') {
-        return await _callGemini(
+        yield* _streamGemini(
           settings: settings,
           systemInstruction: systemInstruction,
           history: history,
           userPrompt: userPrompt,
         );
       } else {
-        return await _callOpenAiCompatible(
+        yield* _streamOpenAiCompatible(
           settings: settings,
           systemInstruction: systemInstruction,
           history: history,
@@ -281,39 +295,27 @@ class AiMentorService {
         );
       }
     } catch (e) {
-      return 'حصل خطأ في الاتصال بالـ AI: $e\n\nتأكد من الإنترنت ومفتاح API في الإعدادات.';
+      yield 'حصل خطأ في الاتصال بالـ AI: $e\n\nتأكد من الإنترنت ومفتاح API في الإعدادات.';
     }
   }
 
-  String _buildSystemPrompt(LearningTrack track, TrackLesson? lesson) {
-    final lessonContext = lesson == null
-        ? ''
-        : 'الدرس الحالي الذي يدرسه المستخدم: "${lesson.title}" (${lesson.summary}).';
-    return '''
-أنت المدرب الشخصي الذكي داخل تطبيق "مسار كود" (Masar Code).
-المسار النشط الآن: ${track.name} (${track.level}).
-دورك المخصص: ${track.aiRole}
-$lessonContext
-قواعد الرد:
-1. تحدث باللهجة المصرية البسيطة الواضحة للمبتدئ من الصفر.
-2. نظّم إجابتك بعناوين قصيرة (###) وخطوات مرقمة وكروت كود (```) وتلميحات (> 💡).
-3. في مسائل المسابقات (ECPC/ACPC/ICPC)، ابدأ بتلميح تدريجي ولا تعطِ الحل النهائي إلا إذا طلب المستخدم ذلك صراحة.
-''';
-  }
-
-  Future<String> _callGemini({
+  Stream<String> _streamGemini({
     required AiProviderSettings settings,
     required String systemInstruction,
     required List<ChatMessage> history,
     required String userPrompt,
-  }) async {
-    final base = settings.baseUrl.replaceAll(RegExp(r'/$'), '');
+  }) async* {
+    final base = settings.baseUrl.trim().replaceAll(RegExp(r'/$'), '');
     final uri = Uri.parse(
-      '$base/models/${settings.model}:generateContent?key=${settings.apiKey}',
+      '$base/models/${settings.model.trim()}:streamGenerateContent?alt=sse&key=${settings.apiKey.trim()}',
     );
 
+    final recent = history.length > 8
+        ? history.sublist(history.length - 8)
+        : history;
     final contents = <Map<String, dynamic>>[];
-    for (final msg in history.take(10)) {
+    for (final msg in recent) {
+      if (msg.id == 'welcome' || msg.text.trim().isEmpty) continue;
       contents.add({
         'role': msg.isUser ? 'user' : 'model',
         'parts': [
@@ -328,77 +330,157 @@ $lessonContext
       ],
     });
 
-    final response = await http
-        .post(
-          uri,
-          headers: const {'Content-Type': 'application/json'},
-          body: jsonEncode({
-            'systemInstruction': {
-              'parts': [
-                {'text': systemInstruction}
-              ]
-            },
-            'contents': contents,
-          }),
-        )
-        .timeout(const Duration(seconds: 35));
+    final client = http.Client();
+    try {
+      final request = http.Request('POST', uri)
+        ..headers['Content-Type'] = 'application/json'
+        ..body = jsonEncode({
+          'systemInstruction': {
+            'parts': [
+              {'text': systemInstruction}
+            ]
+          },
+          'contents': contents,
+          'generationConfig': {
+            'temperature': 0.55,
+            'maxOutputTokens': 1400,
+          },
+        });
 
-    if (response.statusCode != 200) {
-      return 'فشل طلب Gemini (كود ${response.statusCode}): جرّب "اختبار الموديل" أو "جلب الموديلات" من الإعدادات.';
+      final streamed = await client.send(request).timeout(
+            const Duration(seconds: 25),
+          );
+
+      if (streamed.statusCode != 200) {
+        yield 'فشل طلب Gemini (كود ${streamed.statusCode}): جرّب "جلب الموديلات" من الإعدادات واختر موديل معلّم بالأخضر.';
+        return;
+      }
+
+      var emittedAny = false;
+      final lines = streamed.stream
+          .transform(utf8.decoder)
+          .transform(const LineSplitter());
+
+      await for (final line in lines) {
+        if (!line.startsWith('data:')) continue;
+        final payload = line.substring(5).trim();
+        if (payload.isEmpty || payload == '[DONE]') continue;
+        try {
+          final json = jsonDecode(payload) as Map<String, dynamic>;
+          final candidates = json['candidates'] as List<dynamic>? ?? const [];
+          if (candidates.isEmpty) continue;
+          final parts = ((candidates.first as Map<String, dynamic>)['content']
+                  as Map<String, dynamic>?)?['parts'] as List<dynamic>? ??
+              const [];
+          final chunk = parts
+              .map((p) => (p as Map<String, dynamic>)['text']?.toString() ?? '')
+              .join();
+          if (chunk.isNotEmpty) {
+            emittedAny = true;
+            yield chunk;
+          }
+        } catch (_) {
+          // Skip malformed SSE chunk
+        }
+      }
+
+      if (!emittedAny) {
+        yield 'لم يرجع الموديل ردًا، جرّب مرة أخرى.';
+      }
+    } finally {
+      client.close();
     }
-
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    final candidates = data['candidates'] as List<dynamic>? ?? const [];
-    if (candidates.isEmpty) return 'لم يرجع الموديل ردًا، جرّب مرة أخرى.';
-    final parts = ((candidates.first as Map<String, dynamic>)['content']
-            as Map<String, dynamic>?)?['parts'] as List<dynamic>? ??
-        const [];
-    return parts
-        .map((p) => (p as Map<String, dynamic>)['text']?.toString() ?? '')
-        .join('\n')
-        .trim();
   }
 
-  Future<String> _callOpenAiCompatible({
+  Stream<String> _streamOpenAiCompatible({
     required AiProviderSettings settings,
     required String systemInstruction,
     required List<ChatMessage> history,
     required String userPrompt,
-  }) async {
-    final base = settings.baseUrl.replaceAll(RegExp(r'/$'), '');
+  }) async* {
+    final base = settings.baseUrl.trim().replaceAll(RegExp(r'/$'), '');
     final uri = Uri.parse('$base/chat/completions');
 
+    final recent = history.length > 8
+        ? history.sublist(history.length - 8)
+        : history;
     final messages = <Map<String, String>>[
       {'role': 'system', 'content': systemInstruction},
-      for (final msg in history.take(10))
-        {'role': msg.isUser ? 'user' : 'assistant', 'content': msg.text},
+      for (final msg in recent)
+        if (msg.id != 'welcome' && msg.text.trim().isNotEmpty)
+          {'role': msg.isUser ? 'user' : 'assistant', 'content': msg.text},
       {'role': 'user', 'content': userPrompt},
     ];
 
-    final response = await http
-        .post(
-          uri,
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ${settings.apiKey}',
-          },
-          body: jsonEncode({
-            'model': settings.model,
-            'messages': messages,
-          }),
-        )
-        .timeout(const Duration(seconds: 35));
+    final client = http.Client();
+    try {
+      final request = http.Request('POST', uri)
+        ..headers['Content-Type'] = 'application/json'
+        ..headers['Authorization'] = 'Bearer ${settings.apiKey.trim()}'
+        ..body = jsonEncode({
+          'model': settings.model.trim(),
+          'messages': messages,
+          'stream': true,
+          'temperature': 0.55,
+          'max_tokens': 1400,
+        });
 
-    if (response.statusCode != 200) {
-      return 'فشل الاتصال بالمزود (كود ${response.statusCode}): راجع Base URL وجرّب "اختبار الموديل" في الإعدادات.';
+      final streamed = await client.send(request).timeout(
+            const Duration(seconds: 25),
+          );
+
+      if (streamed.statusCode != 200) {
+        yield 'فشل الاتصال بالمزود (كود ${streamed.statusCode}): راجع Base URL وجرّب "تجربة الموديل" في الإعدادات.';
+        return;
+      }
+
+      var emittedAny = false;
+      final lines = streamed.stream
+          .transform(utf8.decoder)
+          .transform(const LineSplitter());
+
+      await for (final line in lines) {
+        if (!line.startsWith('data:')) continue;
+        final payload = line.substring(5).trim();
+        if (payload.isEmpty || payload == '[DONE]') continue;
+        try {
+          final json = jsonDecode(payload) as Map<String, dynamic>;
+          final choices = json['choices'] as List<dynamic>? ?? const [];
+          if (choices.isEmpty) continue;
+          final delta = (choices.first as Map<String, dynamic>)['delta']
+              as Map<String, dynamic>?;
+          final chunk = delta?['content']?.toString() ?? '';
+          if (chunk.isNotEmpty) {
+            emittedAny = true;
+            yield chunk;
+          }
+        } catch (_) {
+          // Skip malformed SSE chunk
+        }
+      }
+
+      if (!emittedAny) {
+        yield 'لم يرجع الموديل ردًا.';
+      }
+    } finally {
+      client.close();
     }
+  }
 
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    final choices = data['choices'] as List<dynamic>? ?? const [];
-    if (choices.isEmpty) return 'لم يرجع الموديل ردًا.';
-    final message = (choices.first as Map<String, dynamic>)['message']
-        as Map<String, dynamic>?;
-    return message?['content']?.toString().trim() ?? 'رد فارغ.';
+  String _buildSystemPrompt(LearningTrack track, TrackLesson? lesson) {
+    final lessonContext = lesson == null
+        ? ''
+        : 'الدرس الحالي: "${lesson.title}" (${lesson.summary}).';
+    return '''
+أنت المدرب الشخصي الذكي داخل تطبيق "مسار كود".
+المسار النشط: ${track.name} (${track.level}).
+دورك: ${track.aiRole}
+$lessonContext
+قواعد الرد:
+1. تحدث باللهجة المصرية البسيطة الواضحة والمختصرة المفيدة بدون إطالة.
+2. نظّم إجابتك بعناوين قصيرة (###) وخطوات مرقمة وكروت كود (```) وتلميحات (> 💡).
+3. في مسائل المسابقات (ECPC/ACPC/ICPC)، ابدأ بتلميح تدريجي ولا تعطِ الحل النهائي إلا إذا طلب المستخدم ذلك صراحة.
+''';
   }
 
   String _offlineBeginnerGuidance(
@@ -410,7 +492,7 @@ $lessonContext
     return '''
 ### جاهز أساعدك في مسار ${track.name}
 $focus
-> 💡 افتح تبويب **الإعدادات** وأضف مفتاح API ثم اضغط **جلب الموديلات** و**اختبار الموديل** لتفعيل المدرب الذكي بالكامل.
+> 💡 افتح تبويب **الإعدادات** وأضف مفتاح API ثم اضغط **جلب الموديلات** لاختيار موديل شغال وتفعيل المدرب الذكي بالكامل.
 
 لحد ما تضيف المفتاح، دي خطوات سريعة لسؤالك ("$prompt"):
 1. قسّم المشكلة لمدخلات (`Input`) ومعالجة (`Logic`) ومخرجات (`Output`).

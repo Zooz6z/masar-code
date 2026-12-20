@@ -131,8 +131,8 @@ class _TracksHubScreenState extends State<TracksHubScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'إضافة مسار حي من roadmap.sh API',
+                        Text(
+                          bidiSafe('إضافة مسار حي من roadmap.sh API'),
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
@@ -147,16 +147,10 @@ class _TracksHubScreenState extends State<TracksHubScreen> {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        TextField(
+                        GlassSearchField(
+                          hintText: 'ابحث مثل: backend, devops, cyber, rust...',
+                          accent: accent,
                           onChanged: (v) => setSheetState(() => query = v),
-                          decoration: InputDecoration(
-                            hintText: 'ابحث مثل: backend, devops, cyber, rust...',
-                            prefixIcon: const Icon(CupertinoIcons.search, size: 18),
-                            isDense: true,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
                         ),
                       ],
                     ),
@@ -398,7 +392,7 @@ class _TracksHubScreenState extends State<TracksHubScreen> {
                                 ),
                                 const SizedBox(height: 5),
                                 Text(
-                                  active.name,
+                                  bidiSafe(active.name),
                                   style: const TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.w800,
@@ -416,7 +410,7 @@ class _TracksHubScreenState extends State<TracksHubScreen> {
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        active.tagline,
+                        bidiSafe(active.tagline),
                         style: TextStyle(
                           fontSize: 13,
                           height: 1.48,
@@ -471,7 +465,7 @@ class _TracksHubScreenState extends State<TracksHubScreen> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  'التالي: ${nextLesson.title}',
+                                  bidiSafe('التالي: ${nextLesson.title}'),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
@@ -516,8 +510,8 @@ class _TracksHubScreenState extends State<TracksHubScreen> {
                               ),
                             ),
                             const SizedBox(width: 7),
-                            const Text(
-                              'المسابقات القادمة مباشرة (Codeforces API)',
+                            Text(
+                              bidiSafe('المسابقات القادمة مباشرة (Codeforces API)'),
                               style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w800,
@@ -538,6 +532,8 @@ class _TracksHubScreenState extends State<TracksHubScreen> {
                                       Expanded(
                                         child: Text(
                                           c.name,
+                                          textDirection: TextDirection.ltr,
+                                          textAlign: TextAlign.right,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: const TextStyle(
@@ -596,7 +592,7 @@ class _TracksHubScreenState extends State<TracksHubScreen> {
                         color: active.accentColor,
                       ),
                       label: Text(
-                        'مسارات حية (API)',
+                        bidiSafe('مسارات حية (API)'),
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w800,
@@ -645,7 +641,7 @@ class _TracksHubScreenState extends State<TracksHubScreen> {
                       ),
                       const SizedBox(width: 8),
                       _FilterChipPill(
-                        label: 'لغات و AI ($langCount)',
+                        label: bidiSafe('لغات و AI ($langCount)'),
                         selected: _category == 'language',
                         accent: active.accentColor,
                         onTap: () {
@@ -753,7 +749,7 @@ class _TracksHubScreenState extends State<TracksHubScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    track.name,
+                                    bidiSafe(track.name),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(

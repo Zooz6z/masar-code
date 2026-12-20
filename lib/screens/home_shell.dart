@@ -116,13 +116,17 @@ class _HomeShellState extends State<HomeShell> {
           _appBarTitle,
           style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
         ),
-        trailing: GlassButton(
-          icon: Icon(
-            widget.isDark ? CupertinoIcons.sun_max : CupertinoIcons.moon,
-            size: 18,
+        actions: [
+          GlassIconButton(
+            onPressed: () => widget.onToggleDarkMode(!widget.isDark),
+            icon: Icon(
+              widget.isDark
+                  ? CupertinoIcons.sun_max_fill
+                  : CupertinoIcons.moon_fill,
+              size: 18,
+            ),
           ),
-          onTap: () => widget.onToggleDarkMode(!widget.isDark),
-        ),
+        ],
       ),
       bottomBar: GlassTabBar.bottom(
         selectedIndex: _selectedTab,

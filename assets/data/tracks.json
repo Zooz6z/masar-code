@@ -222,7 +222,8 @@
             }
           ]
         }
-      ]
+      ],
+      "roadmapSlug": ""
     },
     {
       "id": "acpc_track",
@@ -335,7 +336,8 @@
             }
           ]
         }
-      ]
+      ],
+      "roadmapSlug": ""
     },
     {
       "id": "icpc_world",
@@ -414,7 +416,8 @@
             }
           ]
         }
-      ]
+      ],
+      "roadmapSlug": ""
     },
     {
       "id": "cpp_lang",
@@ -513,7 +516,8 @@
             }
           ]
         }
-      ]
+      ],
+      "roadmapSlug": "cpp"
     },
     {
       "id": "c_lang",
@@ -584,7 +588,8 @@
             }
           ]
         }
-      ]
+      ],
+      "roadmapSlug": ""
     },
     {
       "id": "java_lang",
@@ -655,7 +660,8 @@
             }
           ]
         }
-      ]
+      ],
+      "roadmapSlug": "java"
     },
     {
       "id": "csharp_lang",
@@ -726,7 +732,8 @@
             }
           ]
         }
-      ]
+      ],
+      "roadmapSlug": "aspnet-core"
     },
     {
       "id": "python_lang",
@@ -797,7 +804,8 @@
             }
           ]
         }
-      ]
+      ],
+      "roadmapSlug": "python"
     },
     {
       "id": "html_lang",
@@ -867,7 +875,8 @@
             }
           ]
         }
-      ]
+      ],
+      "roadmapSlug": "frontend"
     },
     {
       "id": "css_lang",
@@ -936,7 +945,8 @@
             }
           ]
         }
-      ]
+      ],
+      "roadmapSlug": "frontend"
     },
     {
       "id": "js_lang",
@@ -1005,7 +1015,8 @@
             }
           ]
         }
-      ]
+      ],
+      "roadmapSlug": "javascript"
     },
     {
       "id": "react_lang",
@@ -1072,6 +1083,399 @@
               "codePreview": "const [count, setCount] = useState(0);\nreturn <button onClick={() => setCount(c => c + 1)}>{count}</button>;",
               "videoUrl": "https://www.youtube.com/results?search_query=React+useState+useEffect+Arabic",
               "practiceUrl": "https://react.dev/learn"
+            }
+          ]
+        }
+      ],
+      "roadmapSlug": "react"
+    },
+    {
+      "id": "codeforces_ladder",
+      "name": "Codeforces Ladder (800 → 1600)",
+      "shortName": "Codeforces",
+      "category": "competitive",
+      "level": "تسلق التقييم",
+      "durationWeeks": "18 أسبوع",
+      "accentHex": "2563EB",
+      "secondaryHex": "1D4ED8",
+      "icon": "chart",
+      "roadmapSlug": "",
+      "tagline": "مسار عملي لرفع تقييمك من Newbie (800) إلى Expert (1600+) عبر Div.4 و Div.3 و Upsolving.",
+      "overview": "مسار موجه للتدريب الذكي على Codeforces بدون تشتت: حل مسائل متدرجة الصعوبة (800 -> 1000 -> 1200 -> 1400 -> 1600) مع إتقان Constructive Algorithms و Greedy و Math.",
+      "outcomes": [
+        "حل مسائل Div.4 و Div.3 بسرعة وثبات بدون أخطاء تنفيذ",
+        "إتقان التفكير الجشع (Greedy) والمسائل البنائية (Constructive)",
+        "تطبيق روتين Upsolving فعّال بعد كل مسابقة رسمية"
+      ],
+      "aiRole": "مدرب Codeforces متخصص في رفع التقييم من 800 إلى 1600+. ساعد في اكتشاف فكرة الـ Greedy و Constructive وأخطاء الـ Edge Cases.",
+      "resources": [
+        {
+          "id": "r_cf_1",
+          "title": "ACD Ladders (أقوى سلم مسائل مرتب بالتقييم)",
+          "type": "sheet",
+          "author": "ACodeDaily",
+          "duration": "800–1900",
+          "url": "https://acodedaily.com/"
+        },
+        {
+          "id": "r_cf_2",
+          "title": "Codeforces Problemset Sorted by Rating",
+          "type": "sheet",
+          "author": "Codeforces",
+          "duration": "آلاف المسائل",
+          "url": "https://codeforces.com/problemset"
+        },
+        {
+          "id": "r_cf_3",
+          "title": "شرح مسائل Codeforces Div.3 & Div.4 بالعربي",
+          "type": "youtube",
+          "author": "ICPC Arabic Communities",
+          "duration": "حلول أسبوعية",
+          "url": "https://www.youtube.com/results?search_query=Codeforces+Div+3+Div+4+Arabic+Solution"
+        }
+      ],
+      "modules": [
+        {
+          "id": "cf_m1",
+          "title": "من 800 إلى 1100 (السرعة والدقة)",
+          "subtitle": "Implementation, Math, Brute Force, Greedy",
+          "lessons": [
+            {
+              "id": "cf_l1",
+              "title": "مسائل Implementation و Greedy الأساسية (800–1000)",
+              "duration": "35 دقيقة",
+              "summary": "قراءة المسألة بدقة وتحويل الفكرة لكود نظيف بدون أخطاء.",
+              "keyPoints": [
+                "اقرأ القيود (Constraints) قبل التفكير في الحل",
+                "جرب أصغر حالة (N=1, N=2) يدويًا"
+              ],
+              "codePreview": "// Fast Greedy sort pattern\nsort(v.begin(), v.end());\nlong long ans = 0;\nfor (int i = 0; i < n; i++) ans += v[i];",
+              "videoUrl": "https://www.youtube.com/results?search_query=Codeforces+800+1000+Arabic+Greedy",
+              "practiceUrl": "https://codeforces.com/problemset?tags=800-1000"
+            },
+            {
+              "id": "cf_l2",
+              "title": "Constructive Algorithms & Bitwise Tricks (1100–1400)",
+              "duration": "45 دقيقة",
+              "summary": "بناء مصفوفات تحقق شروطًا خاصة واستخدام خصائص XOR.",
+              "keyPoints": [
+                "x ^ x = 0 و x ^ 0 = x أساس نصف مسائل Bitwise",
+                "ابحث عن نمط متكرر (Pattern) للقيم الصغيرة"
+              ],
+              "codePreview": "int xr = 0;\nfor (int x : a) xr ^= x; // finds unique element in O(N)",
+              "videoUrl": "https://www.youtube.com/results?search_query=Bitwise+XOR+Constructive+Codeforces+Arabic",
+              "practiceUrl": "https://codeforces.com/problemset?tags=1100-1400"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leetcode_faang",
+      "name": "LeetCode & FAANG Interviews",
+      "shortName": "LeetCode",
+      "category": "competitive",
+      "level": "تأهيل الشركات الكبرى",
+      "durationWeeks": "12 أسبوع",
+      "accentHex": "F59E0B",
+      "secondaryHex": "D97706",
+      "icon": "briefcase",
+      "roadmapSlug": "datastructures-and-algorithms",
+      "tagline": "التحضير للإنترفيو التقني في Google و Meta و Amazon وشركات الخليج (Blind 75 & NeetCode 150).",
+      "overview": "مسار مركز على أنماط الإنترفيو التقني الحقيقية: Sliding Window، Linked Lists، Trees، Backtracking، Graphs، و System Design الأساسي.",
+      "outcomes": [
+        "إتقان أنماط Blind 75 و NeetCode 150 المطلوبة في الشركات",
+        "شرح فكرة الحل وتحليل Time & Space Complexity بثقة أثناء الإنترفيو",
+        "كتابة كود نظيف خالٍ من الأخطاء في 30–40 دقيقة"
+      ],
+      "aiRole": "محاور تقني (Technical Interviewer) في شركات كبرى. اختبر المستخدم في أنماط LeetCode، اطلب منه تحليل Time/Space Complexity، واعطِ تلميحات ذكية.",
+      "resources": [
+        {
+          "id": "r_lc_1",
+          "title": "NeetCode 150 Roadmap (أشهر قائمة للإنترفيو)",
+          "type": "sheet",
+          "author": "NeetCode",
+          "duration": "150 مسألة",
+          "url": "https://neetcode.io/roadmap"
+        },
+        {
+          "id": "r_lc_2",
+          "title": "شرح مسائل LeetCode بالعربي",
+          "type": "youtube",
+          "author": "Arabic Problem Solving",
+          "duration": "سلسلة كاملة",
+          "url": "https://www.youtube.com/results?search_query=LeetCode+Blind+75+Arabic"
+        }
+      ],
+      "modules": [
+        {
+          "id": "lc_m1",
+          "title": "أنماط الإنترفيو الأكثر تكرارًا",
+          "subtitle": "HashMap, Sliding Window, Trees, Backtracking",
+          "lessons": [
+            {
+              "id": "lc_l1",
+              "title": "HashMap & Sliding Window Patterns",
+              "duration": "40 دقيقة",
+              "summary": "حل مسائل Two Sum و Longest Substring بدون تكرار في O(N).",
+              "keyPoints": [
+                "استبدل البحث الخطي بـ unordered_map لتقليل الزمن لـ O(N)",
+                "Sliding Window يحل مسائل Subarray / Substring المتصلة"
+              ],
+              "codePreview": "unordered_map<int, int> idx;\nfor (int i = 0; i < n; i++) {\n    if (idx.count(target - a[i])) return {idx[target - a[i]], i};\n    idx[a[i]] = i;\n}",
+              "videoUrl": "https://www.youtube.com/results?search_query=Sliding+Window+HashMap+LeetCode+Arabic",
+              "practiceUrl": "https://leetcode.com/problemset/"
+            },
+            {
+              "id": "lc_l2",
+              "title": "Binary Trees, BFS/DFS & Backtracking",
+              "duration": "50 دقيقة",
+              "summary": "التعامل مع الأشجار الثنائية وتوليد جميع التوليفات بـ Backtracking.",
+              "keyPoints": [
+                "Recursion + Base Case هو مفتاح مسائل الأشجار",
+                "في Backtracking: Choose -> Explore -> Unchoose"
+              ],
+              "codePreview": "int maxDepth(TreeNode* root) {\n    if (!root) return 0;\n    return 1 + max(maxDepth(root->left), maxDepth(root->right));\n}",
+              "videoUrl": "https://www.youtube.com/results?search_query=Binary+Tree+Backtracking+LeetCode+Arabic",
+              "practiceUrl": "https://neetcode.io/roadmap"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eoi_ioi",
+      "name": "EOI / IOI Olympiad",
+      "shortName": "EOI / IOI",
+      "category": "competitive",
+      "level": "أولمبياد المعلوماتية",
+      "durationWeeks": "24 أسبوع",
+      "accentHex": "E11D48",
+      "secondaryHex": "BE123C",
+      "icon": "medal",
+      "roadmapSlug": "",
+      "tagline": "التأهيل للأولمبياد المصري (EOI) والدولي للمعلوماتية (IOI) بنظام الـ Subtasks.",
+      "overview": "مسار مخصص للتدريب على مسائل الأولمبياد ذات الدرجات الجزئية (Subtasks) وتكنيكات USACO Bronze → Silver → Gold → Platinum.",
+      "outcomes": [
+        "إتقان استراتيجيات تجميع درجات الـ Subtasks في مسائل الأولمبياد",
+        "حل مسار USACO Guide من Bronze حتى Gold",
+        "التعامل مع المسائل التفاعلية (Interactive Problems)"
+      ],
+      "aiRole": "مدرب أولمبياد EOI/IOI. ركز على تقسيم المسألة إلى Subtasks وبناء الحل من Brute Force حتى الحل الكامل.",
+      "resources": [
+        {
+          "id": "r_ioi_1",
+          "title": "USACO Guide (أقوى منهج عالمي للأولمبياد)",
+          "type": "article",
+          "author": "USACO Guide",
+          "duration": "منهج كامل",
+          "url": "https://usaco.guide/"
+        },
+        {
+          "id": "r_ioi_2",
+          "title": "EOI & IOI Training Arabic",
+          "type": "youtube",
+          "author": "Egyptian Olympiad Community",
+          "duration": "شروحات عربية",
+          "url": "https://www.youtube.com/results?search_query=EOI+IOI+Competitive+Programming+Arabic"
+        }
+      ],
+      "modules": [
+        {
+          "id": "ioi_m1",
+          "title": "استراتيجية الـ Subtasks ومسار USACO",
+          "subtitle": "Complete Search, Sorting, Prefix Sums, Graphs",
+          "lessons": [
+            {
+              "id": "ioi_l1",
+              "title": "التفكير بنظام Subtasks و Complete Search",
+              "duration": "40 دقيقة",
+              "summary": "كيف تضمن 40–60% من درجة المسألة بسرعة ثم تحسّن الحل للـ 100%.",
+              "keyPoints": [
+                "ابدأ بـ Brute Force للتحقق من فهمك للمسألة وجمع أول Subtask",
+                "استخدم Stress Testing لمقارنة الحل السريع مع البطيء"
+              ],
+              "codePreview": "// Stress test concept: compare brute(test) vs fast(test)",
+              "videoUrl": "https://www.youtube.com/results?search_query=USACO+Guide+Bronze+Silver+Arabic",
+              "practiceUrl": "https://usaco.guide/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flutter_dart",
+      "name": "Flutter & Dart",
+      "shortName": "Flutter",
+      "category": "web",
+      "level": "تطبيقات موبايل",
+      "durationWeeks": "10 أسابيع",
+      "accentHex": "0284C7",
+      "secondaryHex": "0369A1",
+      "icon": "phone",
+      "roadmapSlug": "flutter",
+      "tagline": "بناء تطبيقات Android و iOS فائقة السلاسة بكود واحد — Dart، Widgets، State، و Liquid Glass.",
+      "overview": "تعلّم بناء تطبيقات موبايل احترافية بـ Flutter 3.47+ ومحرك Impeller مع ربط الـ APIs والإشعارات والـ CI/CD.",
+      "outcomes": [
+        "إتقان لغة Dart و Widget Tree والـ Layouts المتجاوبة",
+        "إدارة الحالة State Management وربط REST APIs",
+        "بناء وإصدار APK على GitHub Actions"
+      ],
+      "aiRole": "مهندس Flutter حديث (Impeller + Material 3 + Liquid Glass). اشرح بناء الواجهات وإدارة الحالة بوضوح.",
+      "resources": [
+        {
+          "id": "r_fl_1",
+          "title": "كورس Flutter كامل بالعربي (طارق العبد / وائل أبو حمزة)",
+          "type": "youtube",
+          "author": "Wael Abo Hamza",
+          "duration": "سلسلة شاملة",
+          "url": "https://www.youtube.com/results?search_query=%D9%88%D8%A7%D8%A6%D9%84+%D8%A7%D8%A8%D9%88+%D8%AD%D9%85%D8%B2%D8%A9+Flutter"
+        },
+        {
+          "id": "r_fl_2",
+          "title": "Flutter Official Docs",
+          "type": "article",
+          "author": "flutter.dev",
+          "duration": "مرجع رسمي",
+          "url": "https://docs.flutter.dev/"
+        }
+      ],
+      "modules": [
+        {
+          "id": "fl_m1",
+          "title": "أساسيات Dart و Flutter UI",
+          "subtitle": "Null Safety, Widgets, Navigation, HTTP",
+          "lessons": [
+            {
+              "id": "fl_l1",
+              "title": "Stateless vs Stateful Widgets & Layouts",
+              "duration": "35 دقيقة",
+              "summary": "فهم شجرة العناصر Row / Column / ListView وتحديث الشاشة بـ setState.",
+              "keyPoints": [
+                "استخدم const كلما أمكن لأداء 120Hz",
+                "افصل الواجهة لـ Widgets صغيرة قابلة لإعادة الاستخدام"
+              ],
+              "codePreview": "class Counter extends StatefulWidget {\n  const Counter({super.key});\n  @override State<Counter> createState() => _CounterState();\n}",
+              "videoUrl": "https://www.youtube.com/results?search_query=Flutter+StatefulWidget+Arabic",
+              "practiceUrl": "https://dartpad.dev/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sql_databases",
+      "name": "SQL & Databases",
+      "shortName": "SQL",
+      "category": "language",
+      "level": "قواعد البيانات",
+      "durationWeeks": "6 أسابيع",
+      "accentHex": "0F766E",
+      "secondaryHex": "115E59",
+      "icon": "database",
+      "tagline": "تصميم قواعد البيانات والاستعلامات الاحترافية — SELECT، JOINs، Indexes، و Normalization.",
+      "overview": "أساس لا غنى عنه لأي مبرمج Backend أو AI أو موبايل لتنظيم البيانات الضخمة والبحث فيها في أجزاء من الثانية.",
+      "outcomes": [
+        "كتابة استعلامات SQL معقدة مع JOIN و GROUP BY",
+        "تصميم جداول مترابطة وتحسين سرعة الاستعلام بـ Indexes"
+      ],
+      "aiRole": "مهندس قواعد بيانات SQL. اشرح SELECT و JOIN و Normalization بأمثلة جداول واضحة.",
+      "resources": [
+        {
+          "id": "r_sql_1",
+          "title": "كورس SQL و Database — د. محمد الدسوقي",
+          "type": "youtube",
+          "author": "Mohamed El Desouki",
+          "duration": "45 فيديو",
+          "url": "https://www.youtube.com/results?search_query=%D9%85%D8%AD%D9%85%D8%AF+%D8%A7%D9%84%D8%AF%D8%B3%D9%88%D9%82%D9%8A+SQL+Database"
+        },
+        {
+          "id": "r_sql_2",
+          "title": "SQLBolt — تعلم SQL بالتطبيق التفاعلي",
+          "type": "sheet",
+          "author": "SQLBolt",
+          "duration": "تمارين فورية",
+          "url": "https://sqlbolt.com/"
+        }
+      ],
+      "modules": [
+        {
+          "id": "sql_m1",
+          "title": "الاستعلامات والربط بين الجداول",
+          "subtitle": "SELECT, WHERE, JOIN, GROUP BY, Indexes",
+          "lessons": [
+            {
+              "id": "sql_l1",
+              "title": "SELECT, WHERE, ORDER BY & INNER JOIN",
+              "duration": "35 دقيقة",
+              "summary": "استخراج البيانات وربط الجداول المرتبطة بالمفاتيح الأجنبية.",
+              "keyPoints": [
+                "استخدم Indexes على الأعمدة كثيرة البحث",
+                "الفرق بين INNER JOIN و LEFT JOIN"
+              ],
+              "codePreview": "SELECT s.name, c.title\nFROM students s\nINNER JOIN courses c ON s.course_id = c.id\nORDER BY s.name;",
+              "videoUrl": "https://www.youtube.com/results?search_query=%D9%85%D8%AD%D9%85%D8%AF+%D8%A7%D9%84%D8%AF%D8%B3%D9%88%D9%82%D9%8A+SQL+JOIN",
+              "practiceUrl": "https://sqlbolt.com/"
+            }
+          ]
+        }
+      ],
+      "roadmapSlug": "sql"
+    },
+    {
+      "id": "ai_ml_track",
+      "name": "AI & Machine Learning",
+      "shortName": "AI / ML",
+      "category": "language",
+      "level": "ذكاء اصطناعي",
+      "durationWeeks": "16 أسبوع",
+      "accentHex": "0D9488",
+      "secondaryHex": "047857",
+      "icon": "brain",
+      "roadmapSlug": "ai-engineer",
+      "tagline": "من الرياضيات و Python إلى بناء نماذج Machine Learning وربط LLMs و AI Agents.",
+      "overview": "مسار حديث يجمع بين أساسيات تعلم الآلة (NumPy, Pandas, Scikit-Learn) وهندسة الذكاء الاصطناعي التوليدي (LLMs, Prompting, RAG, Agents).",
+      "outcomes": [
+        "تحليل البيانات بـ NumPy و Pandas وتدريب أول نموذج ML",
+        "بناء تطبيقات ذكية مربوطة بـ Gemini / LLM APIs و RAG"
+      ],
+      "aiRole": "مهندس ذكاء اصطناعي AI/ML. اشرح المفاهيم الرياضية والبرمجية ببساطة مع أمثلة Python عملية.",
+      "resources": [
+        {
+          "id": "r_ai_1",
+          "title": "كورس Machine Learning بالعربي — هشام عاصم",
+          "type": "youtube",
+          "author": "Hesham Asem",
+          "duration": "مكتبة ضخمة",
+          "url": "https://www.youtube.com/results?search_query=%D9%87%D8%B4%D8%A7%D9%85+%D8%B9%D8%A7%D8%B5%D9%85+Machine+Learning"
+        },
+        {
+          "id": "r_ai_2",
+          "title": "roadmap.sh — AI Engineer Roadmap",
+          "type": "article",
+          "author": "roadmap.sh",
+          "duration": "خارطة حية",
+          "url": "https://roadmap.sh/ai-engineer"
+        }
+      ],
+      "modules": [
+        {
+          "id": "ai_m1",
+          "title": "أساسيات البيانات وتطبيقات LLMs",
+          "subtitle": "NumPy, Pandas, Scikit-Learn, LLM APIs",
+          "lessons": [
+            {
+              "id": "ai_l1",
+              "title": "NumPy & Pandas وبناء أول نموذج تصنيف",
+              "duration": "45 دقيقة",
+              "summary": "معالجة المصفوفات والبيانات وتقسيم Train / Test.",
+              "keyPoints": [
+                "تنظيف البيانات أهم خطوة قبل تدريب النموذج",
+                "تجنب Overfitting بتقسيم البيانات بشكل سليم"
+              ],
+              "codePreview": "import numpy as np\nx = np.array([1, 2, 3, 4])\nprint('Mean:', x.mean())",
+              "videoUrl": "https://www.youtube.com/results?search_query=%D9%87%D8%B4%D8%A7%D9%85+%D8%B9%D8%A7%D8%B5%D9%85+NumPy+Pandas",
+              "practiceUrl": "https://www.kaggle.com/learn"
             }
           ]
         }

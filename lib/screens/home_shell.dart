@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../models/track_models.dart';
+import '../services/haptics_service.dart';
 import '../theme/app_theme.dart';
 import 'ai_mentor_screen.dart';
 import 'resources_screen.dart';
@@ -18,6 +19,7 @@ class HomeShell extends StatefulWidget {
   final AiProviderSettings aiSettings;
   final SmartNotificationSettings notifSettings;
   final Map<String, List<TrackResource>> customResourcesByTrack;
+  final Map<String, List<String>> syncedTopicsByTrack;
   final ValueChanged<String> onSelectTrack;
   final ValueChanged<String> onToggleLesson;
   final ValueChanged<TrackResource> onAddResource;
@@ -36,6 +38,7 @@ class HomeShell extends StatefulWidget {
     required this.aiSettings,
     required this.notifSettings,
     required this.customResourcesByTrack,
+    required this.syncedTopicsByTrack,
     required this.onSelectTrack,
     required this.onToggleLesson,
     required this.onAddResource,
@@ -61,6 +64,7 @@ class _HomeShellState extends State<HomeShell> {
       };
 
   void _openLessonInAi(TrackLesson lesson) {
+    Haptics.light();
     setState(() {
       _focusedLessonForAi = lesson;
       _selectedTab = 2;
@@ -77,6 +81,7 @@ class _HomeShellState extends State<HomeShell> {
             examMode: widget.notifSettings.examMode,
             isDark: widget.isDark,
             customResourcesByTrack: widget.customResourcesByTrack,
+            syncedTopicsByTrack: widget.syncedTopicsByTrack,
             onSelectTrack: widget.onSelectTrack,
             onToggleLesson: widget.onToggleLesson,
             onAskAiAboutLesson: _openLessonInAi,
@@ -86,7 +91,8 @@ class _HomeShellState extends State<HomeShell> {
             tracks: widget.tracks,
             activeTrack: widget.activeTrack,
             customResources:
-                widget.customResourcesByTrack[widget.activeTrack.id] ?? const [],
+                widget.customResourcesByTrack[widget.activeTrack.id] ??
+                    const [],
             onAddResource: widget.onAddResource,
             onRemoveResource: widget.onRemoveResource,
           ),
@@ -113,6 +119,8 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 40;
+
     return GlassScaffold(
       background: AmbientTrackBackdrop(
         accent: widget.activeTrack.accentColor,
@@ -128,7 +136,10 @@ class _HomeShellState extends State<HomeShell> {
         ),
         actions: [
           GlassIconButton(
-            onPressed: () => widget.onToggleDarkMode(!widget.isDark),
+            onPressed: () {
+              Haptics.tap();
+              widget.onToggleDarkMode(!widget.isDark);
+            },
             icon: Icon(
               widget.isDark
                   ? CupertinoIcons.sun_max_fill
@@ -138,36 +149,43 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ],
       ),
-      bottomBar: GlassTabBar.bottom(
-        selectedIndex: _selectedTab,
-        onTabSelected: (index) => setState(() => _selectedTab = index),
-        tabs: [
-          GlassTab(
-            icon: Icon(_selectedTab == 0
-                ? CupertinoIcons.compass_fill
-                : CupertinoIcons.compass),
-            label: 'المسارات',
-          ),
-          GlassTab(
-            icon: Icon(_selectedTab == 1
-                ? CupertinoIcons.play_rectangle_fill
-                : CupertinoIcons.play_rectangle),
-            label: 'الفيديوهات',
-          ),
-          GlassTab(
-            icon: const Icon(CupertinoIcons.sparkles),
-            label: 'المدرب AI',
-          ),
-          GlassTab(
-            icon: Icon(_selectedTab == 3
-                ? CupertinoIcons.gear_alt_fill
-                : CupertinoIcons.gear_alt),
-            label: 'الإعدادات',
-          ),
-        ],
-      ),
+      bottomBar: keyboardOpen
+          ? null
+          : GlassTabBar.bottom(
+              selectedIndex: _selectedTab,
+              onTabSelected: (index) {
+                if (index == _selectedTab) return;
+                Haptics.tap();
+                FocusScope.of(context).unfocus();
+                setState(() => _selectedTab = index);
+              },
+              tabs: [
+                GlassTab(
+                  icon: Icon(_selectedTab == 0
+                      ? CupertinoIcons.compass_fill
+                      : CupertinoIcons.compass),
+                  label: 'المسارات',
+                ),
+                GlassTab(
+                  icon: Icon(_selectedTab == 1
+                      ? CupertinoIcons.play_rectangle_fill
+                      : CupertinoIcons.play_rectangle),
+                  label: 'الفيديوهات',
+                ),
+                const GlassTab(
+                  icon: Icon(CupertinoIcons.sparkles),
+                  label: 'المدرب AI',
+                ),
+                GlassTab(
+                  icon: Icon(_selectedTab == 3
+                      ? CupertinoIcons.gear_alt_fill
+                      : CupertinoIcons.gear_alt),
+                  label: 'الإعدادات',
+                ),
+              ],
+            ),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 260),
+        duration: const Duration(milliseconds: 240),
         switchInCurve: Curves.easeOutCubic,
         switchOutCurve: Curves.easeInCubic,
         transitionBuilder: (child, anim) => FadeTransition(

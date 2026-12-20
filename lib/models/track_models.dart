@@ -109,6 +109,7 @@ class LearningTrack {
   final String accentHex;
   final String secondaryHex;
   final String icon;
+  final String roadmapSlug;
   final String tagline;
   final String overview;
   final List<String> outcomes;
@@ -126,6 +127,7 @@ class LearningTrack {
     required this.accentHex,
     required this.secondaryHex,
     required this.icon,
+    this.roadmapSlug = '',
     required this.tagline,
     required this.overview,
     required this.outcomes,
@@ -150,6 +152,9 @@ class LearningTrack {
         'trophy' => CupertinoIcons.rosette,
         'globe' => CupertinoIcons.globe,
         'star' => CupertinoIcons.star_circle_fill,
+        'chart' => CupertinoIcons.graph_square_fill,
+        'briefcase' => CupertinoIcons.briefcase_fill,
+        'medal' => CupertinoIcons.flame_fill,
         'code' => CupertinoIcons.chevron_left_slash_chevron_right,
         'cpu' => CupertinoIcons.gear_alt_fill,
         'coffee' => CupertinoIcons.cube_box_fill,
@@ -159,13 +164,16 @@ class LearningTrack {
         'palette' => CupertinoIcons.paintbrush_fill,
         'bolt' => CupertinoIcons.bolt_fill,
         'atom' => CupertinoIcons.sparkles,
+        'phone' => CupertinoIcons.device_phone_portrait,
+        'database' => CupertinoIcons.tray_full_fill,
+        'brain' => CupertinoIcons.wand_stars,
         _ => CupertinoIcons.chevron_left_slash_chevron_right,
       };
 
   String get categoryLabel => switch (category) {
         'competitive' => 'مسابقات',
-        'language' => 'لغة برمجة',
-        'web' => 'تطوير الويب',
+        'language' => 'لغة وتخصص',
+        'web' => 'ويب وموبايل',
         _ => 'مسار',
       };
 
@@ -175,15 +183,18 @@ class LearningTrack {
   factory LearningTrack.fromJson(Map<String, dynamic> json) => LearningTrack(
         id: json['id'] as String? ?? '',
         name: json['name'] as String? ?? '',
-        shortName: json['shortName'] as String? ?? (json['name'] as String? ?? ''),
+        shortName:
+            json['shortName'] as String? ?? (json['name'] as String? ?? ''),
         category: json['category'] as String? ?? 'language',
         level: json['level'] as String? ?? '',
         durationWeeks: json['durationWeeks'] as String? ?? '',
         accentHex: json['accentHex'] as String? ?? '10B981',
         secondaryHex: json['secondaryHex'] as String? ?? '059669',
         icon: json['icon'] as String? ?? 'code',
+        roadmapSlug: json['roadmapSlug'] as String? ?? '',
         tagline: json['tagline'] as String? ?? '',
-        overview: json['overview'] as String? ?? (json['tagline'] as String? ?? ''),
+        overview:
+            json['overview'] as String? ?? (json['tagline'] as String? ?? ''),
         outcomes: (json['outcomes'] as List<dynamic>? ?? const [])
             .map((e) => e.toString())
             .toList(),

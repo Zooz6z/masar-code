@@ -93,7 +93,7 @@ class TrackRepository {
 
   Future<bool> loadDarkMode() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_kDarkMode) ?? true;
+    return prefs.getBool(_kDarkMode) ?? false;
   }
 
   Future<void> saveDarkMode(bool isDark) async {

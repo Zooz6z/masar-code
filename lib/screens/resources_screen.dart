@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/track_models.dart';
+import '../services/haptics_service.dart';
 import '../theme/app_theme.dart';
 
 class ResourcesScreen extends StatefulWidget {
@@ -30,6 +31,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
   String _query = '';
 
   Future<void> _openUrl(String url) async {
+    Haptics.light();
     final uri = Uri.tryParse(url);
     if (uri != null) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -152,6 +154,8 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
             .toList();
 
     return ListView(
+      physics: AppTheme.smoothPhysics,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.fromLTRB(16, 114, 16, 118),
       children: [
         CleanCard(

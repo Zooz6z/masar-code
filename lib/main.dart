@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -5,6 +7,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'models/track_models.dart';
 import 'screens/home_shell.dart';
 import 'services/notification_service.dart';
+import 'services/roadmap_sync_service.dart';
 import 'services/track_repository.dart';
 import 'theme/app_theme.dart';
 
@@ -32,9 +35,10 @@ class MasarCodeApp extends StatefulWidget {
 
 class _MasarCodeAppState extends State<MasarCodeApp> {
   final TrackRepository _repo = TrackRepository();
+  final RoadmapSyncService _roadmapSync = RoadmapSyncService();
 
   bool _loading = true;
-  bool _isDark = true;
+  bool _isDark = false; // Light Mode is the primary default in v3.0
   List<LearningTrack> _tracks = const [];
   String _activeTrackId = 'ecpc_2027';
   Set<String> _completedLessons = {};
@@ -42,6 +46,7 @@ class _MasarCodeAppState extends State<MasarCodeApp> {
   AiProviderSettings _aiSettings = const AiProviderSettings();
   SmartNotificationSettings _notifSettings = const SmartNotificationSettings();
   final Map<String, List<TrackResource>> _customResources = {};
+  final Map<String, List<String>> _syncedRoadmapTopics = {};
 
   @override
   void initState() {
@@ -57,6 +62,7 @@ class _MasarCodeAppState extends State<MasarCodeApp> {
     final isDark = await _repo.loadDarkMode();
     final ai = await _repo.loadAiSettings();
     final notif = await _repo.loadNotificationSettings();
+    final cachedTopics = await _roadmapSync.loadCachedTopics(tracks);
 
     final customMap = <String, List<TrackResource>>{};
     for (final t in tracks) {
@@ -77,12 +83,26 @@ class _MasarCodeAppState extends State<MasarCodeApp> {
       _customResources
         ..clear()
         ..addAll(customMap);
+      _syncedRoadmapTopics
+        ..clear()
+        ..addAll(cachedTopics);
       _loading = false;
     });
 
     if (_tracks.isNotEmpty) {
-      await _syncSmartNotification();
+      unawaited(_syncSmartNotification());
+      unawaited(_syncRoadmapsInBackground(tracks));
     }
+  }
+
+  Future<void> _syncRoadmapsInBackground(List<LearningTrack> tracks) async {
+    final fresh = await _roadmapSync.syncAllSilently(tracks);
+    if (!mounted || fresh.isEmpty) return;
+    setState(() {
+      _syncedRoadmapTopics
+        ..clear()
+        ..addAll(fresh);
+    });
   }
 
   LearningTrack get _activeTrack => _tracks.firstWhere(
@@ -185,7 +205,7 @@ class _MasarCodeAppState extends State<MasarCodeApp> {
       ),
       home: _loading || _tracks.isEmpty
           ? const Scaffold(
-              backgroundColor: AppTheme.darkCanvas,
+              backgroundColor: AppTheme.lightCanvas,
               body: Center(child: CircularProgressIndicator()),
             )
           : HomeShell(
@@ -197,10 +217,12 @@ class _MasarCodeAppState extends State<MasarCodeApp> {
               aiSettings: _aiSettings,
               notifSettings: _notifSettings,
               customResourcesByTrack: _customResources,
+              syncedTopicsByTrack: _syncedRoadmapTopics,
               onSelectTrack: _selectTrack,
               onToggleLesson: _toggleLesson,
               onAddResource: (res) => _addCustomResource(_activeTrack.id, res),
-              onRemoveResource: (id) => _removeCustomResource(_activeTrack.id, id),
+              onRemoveResource: (id) =>
+                  _removeCustomResource(_activeTrack.id, id),
               onToggleDarkMode: _toggleDarkMode,
               onUpdateAiSettings: _updateAiSettings,
               onUpdateNotifSettings: _updateNotifSettings,

@@ -169,7 +169,7 @@ class _HomeShellState extends State<HomeShell> {
             duration: const Duration(milliseconds: 180),
             child: IgnorePointer(
               ignoring: keyboardOpen,
-              child: GlassTabBar(
+              child: GlassTabBar.bottom(
                 selectedIndex: _selectedTab,
                 onTabSelected: (index) {
                   if (index == _selectedTab) {

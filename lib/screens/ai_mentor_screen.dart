@@ -38,7 +38,7 @@ class AiMentorScreen extends StatefulWidget {
 
 class _AiMentorScreenState extends State<AiMentorScreen> {
   final AiMentorService _aiService = AiMentorService();
-  final AiHistoryService _historyService = AiHistoryService();
+  final AiHistoryService _historyService = AiHistoryService.instance;
   final TextEditingController _inputCtrl = TextEditingController();
   final FocusNode _inputFocus = FocusNode();
   final ScrollController _localScrollCtrl = ScrollController();

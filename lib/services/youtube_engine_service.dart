@@ -232,6 +232,7 @@ class _InnertubeSearchPage {
 
 /// Direct YouTube Innertube + ExoPlayer stream engine (Zero YouTube WebView / Zero Logo).
 class YoutubeEngineService {
+  static final YoutubeEngineService instance = YoutubeEngineService();
   static final Map<String, YtResolvedStreams> _streamCache = {};
 
   YtSearchSession createSearchSession(

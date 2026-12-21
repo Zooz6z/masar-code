@@ -372,7 +372,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
                           ),
                           const SizedBox(width: 8),
                           GlassButton(
-                            onPressed: () {
+                            onTap: () {
                               FocusScope.of(context).unfocus();
                               _runSearchForCurrentMode(_searchCtrl.text);
                             },
@@ -504,7 +504,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
                   : (_session != null && _session!.hasMore
                       ? Center(
                           child: GlassButton(
-                            onPressed: _loadMoreVideos,
+                            onTap: _loadMoreVideos,
                             child: const Text('تحميل المزيد من الفيديوهات'),
                           ),
                         )

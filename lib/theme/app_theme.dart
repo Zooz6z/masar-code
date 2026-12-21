@@ -213,8 +213,9 @@ class AmbientTrackBackdrop extends StatelessWidget {
 /// Sleek iOS 27 Liquid Glass search field pill used across Videos, Live Catalog,
 /// and AI Model Picker for consistent, crisp visual polish.
 class GlassSearchField extends StatelessWidget {
-  final TextEditingController controller;
+  final TextEditingController? controller;
   final String hintText;
+  final Color? accent;
   final ValueChanged<String>? onSubmitted;
   final ValueChanged<String>? onChanged;
   final VoidCallback? onClear;
@@ -222,8 +223,9 @@ class GlassSearchField extends StatelessWidget {
 
   const GlassSearchField({
     super.key,
-    required this.controller,
+    this.controller,
     required this.hintText,
+    this.accent,
     this.onSubmitted,
     this.onChanged,
     this.onClear,
@@ -343,6 +345,64 @@ class GlassSurface extends StatelessWidget {
         ],
       ),
       child: child,
+    );
+  }
+}
+
+
+/// Crisp iOS 27 Liquid Glass card used across TracksHub, TrackDetail, Settings, and Player queue.
+class CleanCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final Color? borderColor;
+  final VoidCallback? onTap;
+  final double borderRadius;
+
+  const CleanCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.borderColor,
+    this.onTap,
+    this.borderRadius = 22,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final box = Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: isDark
+            ? const Color(0xFF111827).withValues(alpha: 0.78)
+            : Colors.white.withValues(alpha: 0.84),
+        borderRadius: BorderRadius.circular(borderRadius),
+        border: Border.all(
+          color: borderColor ??
+              (isDark
+                  ? Colors.white.withValues(alpha: 0.13)
+                  : Colors.white.withValues(alpha: 0.94)),
+          width: 1.15,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.055),
+            blurRadius: 16,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: child,
+    );
+
+    if (onTap == null) return box;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(borderRadius),
+        child: box,
+      ),
     );
   }
 }

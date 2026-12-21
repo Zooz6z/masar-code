@@ -318,7 +318,7 @@ class YoutubeEngineService {
   Future<YtVideoItem?> getVideoDetails(String videoId) async {
     final yt = YoutubeExplode();
     try {
-      final v = await yt.videos.get(videoId).timeout(const Duration(seconds: 7));
+      final v = await yt.videos.get(videoId).timeout(const Duration(seconds: 4));
       return YtVideoItem(
         videoId: v.id.value,
         title: v.title,
@@ -347,16 +347,17 @@ class YoutubeEngineService {
     final results = await Future.wait<List<YtQualityOption>>([
       _fetchInnertubeClient(
         videoId: videoId,
-        clientName: 'IOS',
-        clientId: '5',
-        clientVersion: '20.42.3',
+        clientName: 'ANDROID_VR',
+        clientId: '28',
+        clientVersion: '1.65.10',
         userAgent:
-            'com.google.ios.youtube/20.42.3 (iPhone16,2; U; CPU iOS 18_3 like Mac OS X;)',
+            'com.google.android.apps.youtube.vr.oculus/1.65.10 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip',
         extraClient: const {
-          'deviceMake': 'Apple',
-          'deviceModel': 'iPhone16,2',
-          'osName': 'iPhone',
-          'osVersion': '18.3.0.22D63',
+          'deviceMake': 'Oculus',
+          'deviceModel': 'Quest 3',
+          'osName': 'Android',
+          'osVersion': '12L',
+          'androidSdkVersion': 32,
         },
       ),
       _fetchInnertubeClient(
@@ -376,36 +377,24 @@ class YoutubeEngineService {
       ),
       _fetchInnertubeClient(
         videoId: videoId,
-        clientName: 'ANDROID',
-        clientId: '3',
-        clientVersion: '20.10.38',
+        clientName: 'IOS',
+        clientId: '5',
+        clientVersion: '20.42.3',
         userAgent:
-            'com.google.android.youtube/20.10.38 (Linux; U; Android 15) gzip',
+            'com.google.ios.youtube/20.42.3 (iPhone16,2; U; CPU iOS 18_3 like Mac OS X;)',
         extraClient: const {
-          'osName': 'Android',
-          'osVersion': '15',
-          'androidSdkVersion': 35,
+          'deviceMake': 'Apple',
+          'deviceModel': 'iPhone16,2',
+          'osName': 'iPhone',
+          'osVersion': '18.3.0.22D63',
         },
       ),
-      _fetchInnertubeClient(
-        videoId: videoId,
-        clientName: 'TVHTML5_SIMPLY_EMBEDDED_PLAYER',
-        clientId: '85',
-        clientVersion: '2.0',
-        userAgent:
-            'Mozilla/5.0 (SMART-TV; Linux; Tizen 7.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 TV Safari/537.36',
-        extraClient: const {},
-        thirdPartyEmbedUrl: 'https://www.youtube.com/',
-      ),
+      _fetchViaYoutubeExplode(videoId),
     ]);
 
-    var merged = <YtQualityOption>[
+    final merged = <YtQualityOption>[
       for (final list in results) ...list,
     ];
-
-    if (merged.isEmpty) {
-      merged = await _fetchViaYoutubeExplode(videoId);
-    }
 
     // Deduplicate by height keeping highest priority / HLS first
     final byHeight = <int, YtQualityOption>{};
@@ -466,7 +455,7 @@ class YoutubeEngineService {
               'racyCheckOk': true,
             }),
           )
-          .timeout(const Duration(seconds: 8));
+          .timeout(const Duration(seconds: 4));
 
       if (res.statusCode != 200) return const [];
       final data = jsonDecode(res.body);
@@ -524,7 +513,7 @@ class YoutubeEngineService {
     try {
       final res = await http
           .get(Uri.parse(manifestUrl), headers: headers)
-          .timeout(const Duration(seconds: 6));
+          .timeout(const Duration(seconds: 4));
       if (res.statusCode != 200) return const [];
       final lines = const LineSplitter().convert(res.body);
       final variants = <YtQualityOption>[];
@@ -562,7 +551,7 @@ class YoutubeEngineService {
               YoutubeApiClient.safari,
             ],
           )
-          .timeout(const Duration(seconds: 7));
+          .timeout(const Duration(seconds: 4));
 
       final out = <YtQualityOption>[];
       for (final h in manifest.hls.whereType<HlsMuxedStreamInfo>()) {

@@ -8,6 +8,8 @@ import '../models/track_models.dart';
 import '../services/haptics_service.dart';
 import '../theme/app_theme.dart';
 import 'native_video_player_screen.dart';
+import 'lesson_pdf_screen.dart';
+import 'pdf_guide_screen.dart';
 
 class TrackDetailScreen extends StatefulWidget {
   final LearningTrack track;
@@ -473,6 +475,36 @@ class _TrackDetailScreenState extends State<TrackDetailScreen> {
                     ),
                   ),
                 ],
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: accent,
+                      side: BorderSide(color: accent.withValues(alpha: 0.45)),
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: () {
+                      Haptics.light();
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => PdfGuideScreen(
+                            accent: accent,
+                            isDark: isDark,
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(CupertinoIcons.doc_richtext, size: 17),
+                    label: const Text(
+                      'فتح دليل المسار الشامل (PDF)',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -538,12 +570,29 @@ class _TrackDetailScreenState extends State<TrackDetailScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            module.title,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                            ),
+                          Row(
+                            children: [
+                              Container(
+                                width: 10,
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [accent, const Color(0xFF0284C7)],
+                                  ),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  bidiSafe(module.title),
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 2),
                           Text(
@@ -630,17 +679,105 @@ class _TrackDetailScreenState extends State<TrackDetailScreen> {
                                           ),
                                         ),
                                         const Spacer(),
-                                        Text(
-                                          'التفاصيل والكود',
-                                          style: TextStyle(
-                                            fontSize: 11.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: isDark
-                                                ? Colors.white60
-                                                : Colors.black54,
+                                        GestureDetector(
+                                          onTap: () {
+                                            Haptics.light();
+                                            Navigator.of(context).push(
+                                              MaterialPageRoute(
+                                                builder: (_) => LessonPdfScreen(
+                                                  track: track,
+                                                  module: module,
+                                                  lesson: lesson,
+                                                  isDark: isDark,
+                                                  onAskAi: () {
+                                                    Navigator.of(context).pop();
+                                                    widget.onAskAiAboutLesson(
+                                                        lesson);
+                                                  },
+                                                ),
+                                              ),
+                                            );
+                                          },
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 9,
+                                              vertical: 4,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: accent
+                                                  .withValues(alpha: 0.14),
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                              border: Border.all(
+                                                color: accent
+                                                    .withValues(alpha: 0.35),
+                                              ),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  CupertinoIcons.doc_text_fill,
+                                                  size: 12,
+                                                  color: accent,
+                                                ),
+                                                const SizedBox(width: 4),
+                                                Text(
+                                                  'PDF',
+                                                  style: TextStyle(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w800,
+                                                    color: accent,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                         ),
-                                        const SizedBox(width: 3),
+                                        const SizedBox(width: 6),
+                                        GestureDetector(
+                                          onTap: () {
+                                            Haptics.medium();
+                                            Navigator.of(context).pop();
+                                            widget.onAskAiAboutLesson(lesson);
+                                          },
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 4,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              gradient: LinearGradient(
+                                                colors: [
+                                                  accent,
+                                                  const Color(0xFF0284C7),
+                                                ],
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                            ),
+                                            child: const Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  CupertinoIcons.sparkles,
+                                                  size: 12,
+                                                  color: Colors.white,
+                                                ),
+                                                SizedBox(width: 4),
+                                                Text(
+                                                  'شرح AI',
+                                                  style: TextStyle(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w800,
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
                                         Icon(
                                           CupertinoIcons.chevron_left,
                                           size: 13,

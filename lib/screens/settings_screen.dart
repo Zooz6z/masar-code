@@ -757,7 +757,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                           ),
                           Text(
-                            'مسار كود • الإصدار v4.1.0',
+                            'مسار كود • الإصدار v4.3.0',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,

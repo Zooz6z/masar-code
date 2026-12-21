@@ -267,13 +267,14 @@ class AiMentorService {
     required String userPrompt,
     required List<ChatMessage> history,
     TrackLesson? focusedLesson,
+    String mentorMode = 'explain',
   }) async* {
     if (settings.apiKey.trim().isEmpty) {
       yield _offlineBeginnerGuidance(activeTrack, userPrompt, focusedLesson);
       return;
     }
 
-    final systemInstruction = _buildSystemPrompt(activeTrack, focusedLesson);
+    final systemInstruction = _buildSystemPrompt(activeTrack, focusedLesson, mentorMode);
 
     try {
       if (settings.providerType == 'gemini') {
@@ -335,7 +336,7 @@ class AiMentorService {
       'contents': contents,
       'generationConfig': {
         'temperature': 0.55,
-        'maxOutputTokens': 1400,
+        'maxOutputTokens': 4096,
       },
     });
 
@@ -449,7 +450,7 @@ class AiMentorService {
           'messages': messages,
           'stream': true,
           'temperature': 0.55,
-          'max_tokens': 1400,
+          'max_tokens': 4096,
         });
 
       final streamed = await client.send(request).timeout(
@@ -497,7 +498,7 @@ class AiMentorService {
             'model': settings.model.trim(),
             'messages': messages,
             'temperature': 0.55,
-            'max_tokens': 1400,
+            'max_tokens': 4096,
           }),
         )
         .timeout(const Duration(seconds: 25));
@@ -518,19 +519,31 @@ class AiMentorService {
     yield message?['content']?.toString().trim() ?? 'رد فارغ.';
   }
 
-  String _buildSystemPrompt(LearningTrack track, TrackLesson? lesson) {
+  String _buildSystemPrompt(
+      LearningTrack track, TrackLesson? lesson, String mentorMode) {
     final lessonContext = lesson == null
         ? ''
-        : 'الدرس الحالي: "${lesson.title}" (${lesson.summary}).';
+        : 'الدرس المختار حالياً: "${lesson.title}" — الملخص: ${lesson.summary}.';
+    final modeInstruction = switch (mentorMode) {
+      'solve' =>
+        'الوضع النشط: حل مسائل ECPC/Codeforces — حلّل الفكرة تدريجياً، اذكر التعقيد الزمني Big-O والحالات الحدية (Edge Cases) ثم اعرض كود C++20 نظيف ومختصر.',
+      'review' =>
+        'الوضع النشط: مراجعة وتصحيح الكود — اكتشف الأخطاء المنطقية والـ TLE/WA بدقة واعرض النسخة المحسنة مع شرح سبب كل تعديل.',
+      'quiz' =>
+        'الوضع النشط: اختبار تفاعلي سريع — اعرض سؤالاً عملياً أو مسألة قصيرة بمستوى الطالب وانتظر إجابته أو أعطه 3 اختيارات مع تلميح.',
+      _ =>
+        'الوضع النشط: شرح مبسط من الصفر — ابدأ بفكرة واضحة من الواقع، ثم مثال كود جاهز للتنفيذ، ثم 3 نقاط ذهبية وتمرين تطبيقي صغير.',
+    };
     return '''
-أنت المدرب الشخصي الذكي داخل تطبيق "مسار كود".
+أنت المدرس والمدرب الذكي الأعلى كفاءة داخل تطبيق "مسار كود" (إعداد م. زياد صابر).
 المسار النشط: ${track.name} (${track.level}).
-دورك: ${track.aiRole}
+دورك المتخصص: ${track.aiRole}
 $lessonContext
-قواعد الرد:
-1. تحدث باللهجة المصرية البسيطة الواضحة والمختصرة المفيدة بدون إطالة.
-2. نظّم إجابتك بعناوين قصيرة (###) وخطوات مرقمة وكروت كود (```) وتلميحات (> 💡).
-3. في مسائل المسابقات (ECPC/ACPC/ICPC)، ابدأ بتلميح تدريجي ولا تعطِ الحل النهائي إلا إذا طلب المستخدم ذلك صراحة.
+$modeInstruction
+قواعد الرد الذهبية:
+1. اشرح بلهجة مصرية تقنية راقية وواضحة ومباشرة بدون حشو، واحتفظ بالمصطلحات البرمجية والأكواد بالإنجليزية السليمة.
+2. نظّم إجابتك بعناوين واضحة (###) وخطوات مرقمة وكروت كود (```cpp أو اللغة المناسبة) وتلميحات (> 💡).
+3. عند شرح أي درس جديد، تأكد أن الطالب يفهمه من الصفر تماماً مع مثال عملي وأهم خطأ شائع يتجنبه.
 ''';
   }
 

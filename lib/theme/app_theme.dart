@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Fixes Arabic RTL + English/Code BiDi rendering bugs:
 /// Prevents flipped parentheses `)(`, flipped `++C`, and broken `Specialist+`
@@ -10,13 +11,11 @@ String bidiSafe(String input) {
   const lri = '\u2066';
   const pdi = '\u2069';
 
-  // 1. Isolate parenthetical groups containing Latin/numbers/symbols like (C++), (Codeforces API), (Div. 2)
   var out = input.replaceAllMapped(
     RegExp(r'\([A-Za-z0-9][A-Za-z0-9\s\+\#\.\-\/_&:]*\)'),
     (m) => '$lri${m.group(0)}$pdi',
   );
 
-  // 2. Isolate standalone Latin/programming tokens like C++, C#, Specialist+, ECPC 2027, roadmap.sh, API
   out = out.replaceAllMapped(
     RegExp(
       r'(?<!\u2066)[A-Za-z][A-Za-z0-9\+\#\.\-_\/]*(?:\s+[A-Za-z0-9\+\#\.\-_\/]+)*(?!\u2069)',
@@ -44,16 +43,80 @@ class AppTheme {
     parent: AlwaysScrollableScrollPhysics(),
   );
 
+  static TextStyle codeStyle({
+    double fontSize = 12.5,
+    Color? color,
+    FontWeight fontWeight = FontWeight.w500,
+  }) {
+    return GoogleFonts.jetBrainsMono(
+      fontSize: fontSize,
+      height: 1.5,
+      color: color ?? const Color(0xFFE2E8F0),
+      fontWeight: fontWeight,
+    );
+  }
+
   static ThemeData buildTheme({
     required Brightness brightness,
     required Color accent,
   }) {
     final isDark = brightness == Brightness.dark;
+    final bodyColor =
+        isDark ? const Color(0xFFF1F5F9) : const Color(0xFF0F172A);
+    final displayColor =
+        isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A);
+
     final scheme = ColorScheme.fromSeed(
       seedColor: accent,
       brightness: brightness,
       primary: accent,
       surface: isDark ? darkSurface : lightSurface,
+    );
+
+    final baseText = ThemeData(brightness: brightness).textTheme;
+    final cairoText = GoogleFonts.cairoTextTheme(baseText).copyWith(
+      headlineLarge: GoogleFonts.cairo(
+        fontSize: 26,
+        fontWeight: FontWeight.w900,
+        height: 1.3,
+        color: displayColor,
+      ),
+      headlineMedium: GoogleFonts.cairo(
+        fontSize: 21,
+        fontWeight: FontWeight.w800,
+        height: 1.35,
+        color: displayColor,
+      ),
+      titleLarge: GoogleFonts.cairo(
+        fontSize: 18,
+        fontWeight: FontWeight.w800,
+        height: 1.35,
+        color: displayColor,
+      ),
+      titleMedium: GoogleFonts.cairo(
+        fontSize: 15.5,
+        fontWeight: FontWeight.w700,
+        height: 1.4,
+        color: displayColor,
+      ),
+      bodyLarge: GoogleFonts.cairo(
+        fontSize: 14.5,
+        fontWeight: FontWeight.w500,
+        height: 1.55,
+        color: bodyColor,
+      ),
+      bodyMedium: GoogleFonts.cairo(
+        fontSize: 13.5,
+        fontWeight: FontWeight.w500,
+        height: 1.5,
+        color: bodyColor,
+      ),
+      labelLarge: GoogleFonts.cairo(
+        fontSize: 13.5,
+        fontWeight: FontWeight.w700,
+        height: 1.3,
+        color: bodyColor,
+      ),
     );
 
     return ThemeData(
@@ -63,12 +126,7 @@ class AppTheme {
       scaffoldBackgroundColor: Colors.transparent,
       cardColor: isDark ? darkSurface : lightSurface,
       dividerColor: isDark ? darkBorder : lightBorder,
-      textTheme: ThemeData(brightness: brightness).textTheme.apply(
-            bodyColor:
-                isDark ? const Color(0xFFF1F5F9) : const Color(0xFF0F172A),
-            displayColor:
-                isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
-          ),
+      textTheme: cairoText,
     );
   }
 }
@@ -89,146 +147,85 @@ class AmbientTrackBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = isDark ? AppTheme.darkCanvas : AppTheme.lightCanvas;
     return RepaintBoundary(
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 420),
-        curve: Curves.easeOutCubic,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topRight,
-            end: Alignment.bottomLeft,
-            colors: isDark
-                ? [base, const Color(0xFF0B101A), base]
-                : [
-                    const Color(0xFFF5F8FD),
-                    const Color(0xFFEAF0FA),
-                    const Color(0xFFF1F5FC),
-                  ],
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: isDark
+                    ? const [
+                        Color(0xFF060910),
+                        Color(0xFF0B1220),
+                        Color(0xFF070B13),
+                      ]
+                    : const [
+                        Color(0xFFF3F8FA),
+                        Color(0xFFE9F2F7),
+                        Color(0xFFF5F7FB),
+                      ],
+              ),
+            ),
           ),
-        ),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Positioned(
-              top: -110,
-              right: -70,
-              child: Container(
-                width: 320,
-                height: 320,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      accent.withValues(alpha: isDark ? 0.26 : 0.22),
-                      accent.withValues(alpha: 0.0),
-                    ],
-                  ),
+          Positioned(
+            top: -110,
+            right: -70,
+            child: Container(
+              width: 320,
+              height: 320,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    accent.withValues(alpha: isDark ? 0.28 : 0.22),
+                    accent.withValues(alpha: 0.0),
+                  ],
                 ),
               ),
             ),
-            Positioned(
-              bottom: -120,
-              left: -60,
-              child: Container(
-                width: 340,
-                height: 340,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      secondary.withValues(alpha: isDark ? 0.20 : 0.16),
-                      secondary.withValues(alpha: 0.0),
-                    ],
-                  ),
+          ),
+          Positioned(
+            bottom: -120,
+            left: -80,
+            child: Container(
+              width: 340,
+              height: 340,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    secondary.withValues(alpha: isDark ? 0.22 : 0.18),
+                    secondary.withValues(alpha: 0.0),
+                  ],
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// Lightweight 120Hz iOS Frosted Glass card with subtle specular rim.
-class CleanCard extends StatelessWidget {
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-  final Color? borderColor;
-  final VoidCallback? onTap;
-
-  const CleanCard({
-    super.key,
-    required this.child,
-    this.padding = const EdgeInsets.all(16),
-    this.borderColor,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final border = borderColor ??
-        (isDark
-            ? Colors.white.withValues(alpha: 0.11)
-            : Colors.white.withValues(alpha: 0.95));
-
-    final box = Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: isDark
-              ? [
-                  AppTheme.darkSurfaceElevated.withValues(alpha: 0.86),
-                  AppTheme.darkSurface.withValues(alpha: 0.92),
-                ]
-              : [
-                  Colors.white.withValues(alpha: 0.94),
-                  const Color(0xFFF8FAFE).withValues(alpha: 0.88),
-                ],
-        ),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: border, width: 1.05),
-      ),
-      child: Padding(padding: padding, child: child),
-    );
-
-    final content = onTap == null
-        ? box
-        : Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(22),
-              child: box,
-            ),
-          );
-
-    return RepaintBoundary(child: content);
-  }
-}
-
-/// Sleek iOS 27 Soft Pill Search Bar — replaces harsh Material Outlined borders.
+/// Sleek iOS 27 Liquid Glass search field pill used across Videos, Live Catalog,
+/// and AI Model Picker for consistent, crisp visual polish.
 class GlassSearchField extends StatelessWidget {
-  final TextEditingController? controller;
+  final TextEditingController controller;
   final String hintText;
-  final Color accent;
-  final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
-  final VoidCallback? onSearchPressed;
+  final ValueChanged<String>? onChanged;
   final VoidCallback? onClear;
   final bool showClear;
 
   const GlassSearchField({
     super.key,
-    this.controller,
+    required this.controller,
     required this.hintText,
-    required this.accent,
-    this.onChanged,
     this.onSubmitted,
-    this.onSearchPressed,
+    this.onChanged,
     this.onClear,
     this.showClear = false,
   });
@@ -236,46 +233,52 @@ class GlassSearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final fill = isDark
-        ? Colors.white.withValues(alpha: 0.07)
-        : const Color(0xFFEFF3F9);
-    final rim = isDark
-        ? Colors.white.withValues(alpha: 0.12)
-        : Colors.black.withValues(alpha: 0.06);
+    final fg = isDark ? const Color(0xFFF1F5F9) : const Color(0xFF0F172A);
+    final hint = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
 
     return Container(
       height: 46,
-      padding: const EdgeInsets.symmetric(horizontal: 6),
       decoration: BoxDecoration(
-        color: fill,
+        color: isDark
+            ? Colors.white.withValues(alpha: 0.09)
+            : Colors.white.withValues(alpha: 0.85),
         borderRadius: BorderRadius.circular(23),
-        border: Border.all(color: rim, width: 1),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.16)
+              : const Color(0xFFD2DCE8),
+          width: 1.1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         children: [
-          const SizedBox(width: 8),
-          Icon(
-            CupertinoIcons.search,
-            size: 18,
-            color: isDark ? Colors.white54 : Colors.black45,
-          ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 14),
+          Icon(CupertinoIcons.search, size: 18, color: hint),
+          const SizedBox(width: 9),
           Expanded(
             child: TextField(
               controller: controller,
-              onChanged: onChanged,
-              onSubmitted: onSubmitted,
               textInputAction: TextInputAction.search,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+              onSubmitted: onSubmitted,
+              onChanged: onChanged,
+              style: TextStyle(
+                color: fg,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+              ),
               decoration: InputDecoration(
                 hintText: hintText,
-                hintStyle: TextStyle(
-                  fontSize: 13.5,
-                  color: isDark ? Colors.white38 : Colors.black45,
-                ),
+                hintStyle: TextStyle(color: hint, fontSize: 13),
                 border: InputBorder.none,
                 isDense: true,
-                contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                contentPadding: const EdgeInsets.symmetric(vertical: 11),
               ),
             ),
           ),
@@ -283,37 +286,63 @@ class GlassSearchField extends StatelessWidget {
             GestureDetector(
               onTap: onClear,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: Icon(
-                  CupertinoIcons.xmark_circle_fill,
+                  CupertinoIcons.clear_circled_solid,
                   size: 18,
-                  color: isDark ? Colors.white38 : Colors.black38,
+                  color: hint,
                 ),
               ),
-            ),
-          if (onSearchPressed != null)
-            GestureDetector(
-              onTap: onSearchPressed,
-              child: Container(
-                height: 34,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  color: accent,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                alignment: Alignment.center,
-                child: const Text(
-                  'بحث',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ),
+            )
+          else
+            const SizedBox(width: 12),
         ],
       ),
+    );
+  }
+}
+
+/// Reusable high-contrast Liquid Glass surface card with subtle specular rim.
+class GlassSurface extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final double borderRadius;
+  final Color? tint;
+
+  const GlassSurface({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.borderRadius = 22,
+    this.tint,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: tint ??
+            (isDark
+                ? const Color(0xFF111827).withValues(alpha: 0.74)
+                : Colors.white.withValues(alpha: 0.78)),
+        borderRadius: BorderRadius.circular(borderRadius),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.13)
+              : Colors.white.withValues(alpha: 0.92),
+          width: 1.15,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.06),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: child,
     );
   }
 }

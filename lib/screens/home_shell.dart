@@ -67,6 +67,7 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _selectedTab = 0;
   TrackLesson? _focusedLessonForAi;
+  int _aiAutoSendNonce = 0;
   bool _compactBar = false;
 
   late final List<ScrollController> _scrollControllers = List.generate(
@@ -105,15 +106,17 @@ class _HomeShellState extends State<HomeShell> {
 
   String get _appBarTitle => switch (_selectedTab) {
         0 => 'مسار كود',
-        1 => 'مكتبة الفيديوهات',
-        2 => 'المدرب الذكي AI',
+        1 => 'مكتبة الفيديوهات والكورسات',
+        2 => 'المدرس الذكي AI',
         _ => 'الإعدادات',
       };
 
+  /// Opens AI Mentor tab and triggers an automatic immediate explanation message for [lesson].
   void _openLessonInAi(TrackLesson lesson) {
-    Haptics.light();
+    Haptics.medium();
     setState(() {
       _focusedLessonForAi = lesson;
+      _aiAutoSendNonce++;
       _selectedTab = 2;
       _compactBar = false;
     });
@@ -151,8 +154,6 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ],
       ),
-      // Keep bottomBar always mounted so opening the keyboard never drops TextField focus!
-      // On scroll down, smoothly scales down to a sleek compact 86% pill while keeping all 4 tabs visible.
       bottomBar: AnimatedSlide(
         offset: keyboardOpen
             ? const Offset(0, 1.5)
@@ -194,7 +195,7 @@ class _HomeShellState extends State<HomeShell> {
                   ),
                   GlassTab(
                     icon: Icon(CupertinoIcons.sparkles),
-                    label: 'المدرب AI',
+                    label: 'المدرس AI',
                   ),
                   GlassTab(
                     icon: Icon(CupertinoIcons.gear_alt_fill),
@@ -243,6 +244,7 @@ class _HomeShellState extends State<HomeShell> {
             activeTrack: widget.activeTrack,
             aiSettings: widget.aiSettings,
             focusedLesson: _focusedLessonForAi,
+            autoSendNonce: _aiAutoSendNonce,
             onClearFocusedLesson: () =>
                 setState(() => _focusedLessonForAi = null),
           ),

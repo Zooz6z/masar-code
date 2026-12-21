@@ -1,6 +1,5 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../models/track_models.dart';
 import '../services/haptics_service.dart';
@@ -371,12 +370,20 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          GlassButton(
-                            onTap: () {
+                          FilledButton(
+                            onPressed: () {
                               FocusScope.of(context).unfocus();
                               _runSearchForCurrentMode(_searchCtrl.text);
                             },
-                            style: GlassButtonStyle.filled,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: accent,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 18, vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(22),
+                              ),
+                            ),
                             child: const Text(
                               'بحث',
                               style: TextStyle(fontWeight: FontWeight.w800),
@@ -503,9 +510,23 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
                   ? const Center(child: CircularProgressIndicator())
                   : (_session != null && _session!.hasMore
                       ? Center(
-                          child: GlassButton(
-                            onTap: _loadMoreVideos,
-                            child: const Text('تحميل المزيد من الفيديوهات'),
+                          child: OutlinedButton.icon(
+                            onPressed: _loadMoreVideos,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: accent,
+                              side: BorderSide(
+                                  color: accent.withValues(alpha: 0.45)),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 18, vertical: 11),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                            ),
+                            icon: const Icon(CupertinoIcons.refresh, size: 16),
+                            label: const Text(
+                              'تحميل المزيد من الفيديوهات',
+                              style: TextStyle(fontWeight: FontWeight.w800),
+                            ),
                           ),
                         )
                       : const SizedBox.shrink()),

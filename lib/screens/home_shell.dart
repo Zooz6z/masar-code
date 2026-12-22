@@ -8,6 +8,7 @@ import '../services/haptics_service.dart';
 import '../services/live_api_service.dart';
 import '../theme/app_theme.dart';
 import 'ai_mentor_screen.dart';
+import 'ecpc_master_plan_screen.dart';
 import 'resources_screen.dart';
 import 'settings_screen.dart';
 import 'tracks_hub_screen.dart';
@@ -71,7 +72,7 @@ class _HomeShellState extends State<HomeShell> {
   bool _compactBar = false;
 
   late final List<ScrollController> _scrollControllers = List.generate(
-    4,
+    5,
     (index) {
       final ctrl = ScrollController();
       ctrl.addListener(() => _handleScroll(index, ctrl));
@@ -106,8 +107,9 @@ class _HomeShellState extends State<HomeShell> {
 
   String get _appBarTitle => switch (_selectedTab) {
         0 => 'مسار كود',
-        1 => 'مكتبة الفيديوهات والكورسات',
-        2 => 'المدرس الذكي AI',
+        1 => 'خطة ECPC 2027',
+        2 => 'مكتبة الفيديوهات والكورسات',
+        3 => 'المدرس الذكي AI',
         _ => 'الإعدادات',
       };
 
@@ -117,7 +119,7 @@ class _HomeShellState extends State<HomeShell> {
     setState(() {
       _focusedLessonForAi = lesson;
       _aiAutoSendNonce++;
-      _selectedTab = 2;
+      _selectedTab = 3;
       _compactBar = false;
     });
   }
@@ -190,6 +192,10 @@ class _HomeShellState extends State<HomeShell> {
                     label: 'المسارات',
                   ),
                   GlassTab(
+                    icon: Icon(CupertinoIcons.flag_fill),
+                    label: 'خطة ECPC',
+                  ),
+                  GlassTab(
                     icon: Icon(CupertinoIcons.play_rectangle_fill),
                     label: 'الفيديوهات',
                   ),
@@ -229,8 +235,13 @@ class _HomeShellState extends State<HomeShell> {
             onToggleLesson: widget.onToggleLesson,
             onAskAiAboutLesson: _openLessonInAi,
           ),
-          ResourcesScreen(
+          EcpcMasterPlanScreen(
             scrollController: _scrollControllers[1],
+            accent: widget.activeTrack.accentColor,
+            isDark: widget.isDark,
+          ),
+          ResourcesScreen(
+            scrollController: _scrollControllers[2],
             tracks: widget.tracks,
             activeTrack: widget.activeTrack,
             customResources:
@@ -240,7 +251,7 @@ class _HomeShellState extends State<HomeShell> {
             onRemoveResource: widget.onRemoveResource,
           ),
           AiMentorScreen(
-            scrollController: _scrollControllers[2],
+            scrollController: _scrollControllers[3],
             activeTrack: widget.activeTrack,
             aiSettings: widget.aiSettings,
             focusedLesson: _focusedLessonForAi,
@@ -249,7 +260,7 @@ class _HomeShellState extends State<HomeShell> {
                 setState(() => _focusedLessonForAi = null),
           ),
           SettingsScreen(
-            scrollController: _scrollControllers[3],
+            scrollController: _scrollControllers[4],
             activeTrack: widget.activeTrack,
             completedLessons: widget.completedLessons,
             isDark: widget.isDark,

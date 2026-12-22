@@ -1,7 +1,7 @@
 name: masar_code
 description: Masar Code - Multi-track Programming & ECPC/ACPC/ICPC Learning App with Optical Liquid Glass UI and AI Mentor.
 publish_to: 'none'
-version: 4.4.0+16
+version: 4.5.0+17
 
 environment:
   sdk: '>=3.5.0 <4.0.0'
@@ -38,4 +38,5 @@ flutter:
   uses-material-design: true
   assets:
     - assets/data/tracks.json
+    - assets/data/ecpc_2027_plan.json
     - assets/guides/Masar_Code_ECPC_2027_Guide.pdf

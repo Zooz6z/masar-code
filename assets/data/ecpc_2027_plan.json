@@ -1,0 +1,914 @@
+{
+  "version": "1.0",
+  "targetDate": "2027-07-01",
+  "targetWpm": 65,
+  "phases": [
+    {
+      "id": 1,
+      "title": "تأسيس C++ + امتحانات",
+      "subtitle": "23 ديسمبر – 21 يناير • 20–30 د/يوم"
+    },
+    {
+      "id": 2,
+      "title": "Arrays و STL و Binary Search",
+      "subtitle": "22 يناير – 28 فبراير • 2–3 س/يوم"
+    },
+    {
+      "id": 3,
+      "title": "Math و Div.4/Div.3 والسرعة",
+      "subtitle": "1 مارس – 15 أبريل • 2.5 س/يوم"
+    },
+    {
+      "id": 4,
+      "title": "Graphs و DP و Specialist",
+      "subtitle": "16 أبريل – 31 مايو • 3 س/يوم"
+    },
+    {
+      "id": 5,
+      "title": "محاكاة ECPC السنوات السابقة",
+      "subtitle": "1 يونيو – 30 يونيو • 3–5 س/يوم"
+    }
+  ],
+  "units": [
+    {
+      "id": "u1",
+      "phase": 1,
+      "label": "يوم 1",
+      "baseDate": "2026-12-23",
+      "pace": "20–30 د • امتحانات",
+      "title": "تثبيت VS Code وبيئة C++ + شرح Codeforces",
+      "typingGoal": "25 WPM (وضع الأصابع)",
+      "items": [
+        {
+          "id": "u1_1",
+          "badge": "#001",
+          "type": "yt",
+          "title": "Important Introduction About The Course",
+          "url": "https://www.youtube.com/watch?v=XDuWyYxksXU"
+        },
+        {
+          "id": "u1_2",
+          "badge": "#002",
+          "type": "yt",
+          "title": "Why C++ Language",
+          "url": "https://www.youtube.com/watch?v=jOUb09iiO20"
+        },
+        {
+          "id": "u1_3",
+          "badge": "#003",
+          "type": "yt",
+          "title": "Install VSC Editor, Compiler And Debugger",
+          "url": "https://www.youtube.com/watch?v=R-Hu5rdn-vc"
+        },
+        {
+          "id": "u1_4",
+          "badge": "#004",
+          "type": "yt",
+          "title": "Install Visual Studio IDE (بديل اختياري)",
+          "url": "https://www.youtube.com/watch?v=RWtT07Id-n4"
+        },
+        {
+          "id": "u1_5",
+          "badge": "فيديو عملي",
+          "type": "solve",
+          "title": "شرح موقع Codeforces بالتفصيل + تفاصيل ECPC",
+          "url": "https://www.youtube.com/watch?v=XFNz0YSP4jQ"
+        },
+        {
+          "id": "u1_6",
+          "badge": "Sheet #1",
+          "type": "cf",
+          "title": "فتح شيت أسيوط Sheet #1 والتسجيل في الجروب",
+          "url": "https://codeforces.com/group/MWSDmqGsZm/contest/219158"
+        }
+      ]
+    },
+    {
+      "id": "u2",
+      "phase": 1,
+      "label": "يوم 2",
+      "baseDate": "2026-12-24",
+      "pace": "20–30 د • امتحانات",
+      "title": "كيف تعمل C++ والـ Syntax الأساسي و cout",
+      "typingGoal": "10 د TypingClub",
+      "items": [
+        {
+          "id": "u2_1",
+          "badge": "#005",
+          "type": "yt",
+          "title": "How The C++ Works",
+          "url": "https://www.youtube.com/watch?v=FVV4kTy0dJg"
+        },
+        {
+          "id": "u2_2",
+          "badge": "#006",
+          "type": "yt",
+          "title": "Preprocessing, Compiling And Linking",
+          "url": "https://www.youtube.com/watch?v=1K1sET8dDrI"
+        },
+        {
+          "id": "u2_3",
+          "badge": "#007",
+          "type": "yt",
+          "title": "C++ Language Syntax (هيكل الكود)",
+          "url": "https://www.youtube.com/watch?v=NeHu899_uYA"
+        }
+      ]
+    },
+    {
+      "id": "u3",
+      "phase": 1,
+      "label": "يوم 3",
+      "baseDate": "2026-12-25",
+      "pace": "20–30 د • امتحانات",
+      "title": "التعليقات والمتغيرات + أول Accepted على Codeforces",
+      "typingGoal": "10 د TypingClub",
+      "items": [
+        {
+          "id": "u3_1",
+          "badge": "#008",
+          "type": "yt",
+          "title": "Comments And Use Cases",
+          "url": "https://www.youtube.com/watch?v=6UoFcvARKI4"
+        },
+        {
+          "id": "u3_2",
+          "badge": "#009",
+          "type": "yt",
+          "title": "Variables Basic Knowledge",
+          "url": "https://www.youtube.com/watch?v=R2zqj_52WwU"
+        },
+        {
+          "id": "u3_3",
+          "badge": "#010",
+          "type": "yt",
+          "title": "Variables Naming Rules And Best Practices",
+          "url": "https://www.youtube.com/watch?v=A6B4tlaPapo"
+        },
+        {
+          "id": "u3_4",
+          "badge": "Problem A",
+          "type": "cf",
+          "title": "A. Say Hello With C++ (شيت أسيوط)",
+          "url": "https://codeforces.com/group/MWSDmqGsZm/contest/219158/problem/A"
+        },
+        {
+          "id": "u3_5",
+          "badge": "فيديو حل",
+          "type": "solve",
+          "title": "سلسلة فيديوهات حل شيتات أسيوط (لو وقفت في A)",
+          "url": "https://www.youtube.com/hashtag/%D8%B4%D9%8A%D8%AA%D8%A7%D8%AA_%D8%A3%D8%B3%D9%8A%D9%88%D8%B7"
+        }
+      ]
+    },
+    {
+      "id": "u4",
+      "phase": 1,
+      "label": "يوم 4",
+      "baseDate": "2026-12-26",
+      "pace": "20–30 د • امتحانات",
+      "title": "المتغيرات المتقدمة والـ Scope والـ const",
+      "typingGoal": "10 د TypingClub",
+      "items": [
+        {
+          "id": "u4_1",
+          "badge": "#011",
+          "type": "yt",
+          "title": "Variables Advanced Knowledge",
+          "url": "https://www.youtube.com/watch?v=J_vnlD5Ca-U"
+        },
+        {
+          "id": "u4_2",
+          "badge": "#012",
+          "type": "yt",
+          "title": "Variables Scope (Local vs Global)",
+          "url": "https://www.youtube.com/watch?v=HHl6YF6GUhw"
+        },
+        {
+          "id": "u4_3",
+          "badge": "#013",
+          "type": "yt",
+          "title": "Variables - Constant Variable",
+          "url": "https://www.youtube.com/watch?v=zBhT544Xy0o"
+        }
+      ]
+    },
+    {
+      "id": "u5",
+      "phase": 1,
+      "label": "يوم 5",
+      "baseDate": "2026-12-27",
+      "pace": "20–30 د • امتحانات",
+      "title": "تطبيق عملي (حساب العمر) + مقدمة Data Types",
+      "typingGoal": "10 د TypingClub",
+      "items": [
+        {
+          "id": "u5_1",
+          "badge": "#014 تطبيق",
+          "type": "solve",
+          "title": "تطبيق عملي: Calculate Your Age Application",
+          "url": "https://www.youtube.com/watch?v=cS0tbixHmdI"
+        },
+        {
+          "id": "u5_2",
+          "badge": "#015",
+          "type": "yt",
+          "title": "Escape Sequences Characters",
+          "url": "https://www.youtube.com/watch?v=7hM-MBheZ-w"
+        },
+        {
+          "id": "u5_3",
+          "badge": "#016",
+          "type": "yt",
+          "title": "Data Types - What Is Data ?",
+          "url": "https://www.youtube.com/watch?v=BibCqAo5ZsQ"
+        }
+      ]
+    },
+    {
+      "id": "u6",
+      "phase": 1,
+      "label": "يوم 6",
+      "baseDate": "2026-12-28",
+      "pace": "20–30 د • امتحانات",
+      "title": "أحجام الذاكرة والأعداد الصحيحة + Problem B",
+      "typingGoal": "30 WPM بدون نظر",
+      "items": [
+        {
+          "id": "u6_1",
+          "badge": "#017",
+          "type": "yt",
+          "title": "Data Types, Sizes And Memory",
+          "url": "https://www.youtube.com/watch?v=MrwqesK64aU"
+        },
+        {
+          "id": "u6_2",
+          "badge": "#018",
+          "type": "yt",
+          "title": "Data Types - Integer",
+          "url": "https://www.youtube.com/watch?v=739Wvc6XqDM"
+        },
+        {
+          "id": "u6_3",
+          "badge": "Problem B",
+          "type": "cf",
+          "title": "B. Basic Data Types (شيت أسيوط)",
+          "url": "https://codeforces.com/group/MWSDmqGsZm/contest/219158/problem/B"
+        }
+      ]
+    },
+    {
+      "id": "u7",
+      "phase": 1,
+      "label": "يوم 7",
+      "baseDate": "2026-12-29",
+      "pace": "20–30 د • امتحانات",
+      "title": "الحروف والـ ASCII و Bool و long long",
+      "typingGoal": "10 د SpeedCoder C++",
+      "items": [
+        {
+          "id": "u7_1",
+          "badge": "#020",
+          "type": "yt",
+          "title": "Data Types - Char And ASCII",
+          "url": "https://www.youtube.com/watch?v=BIQplCgmB2o"
+        },
+        {
+          "id": "u7_2",
+          "badge": "#021",
+          "type": "yt",
+          "title": "Data Types - Bool And Void",
+          "url": "https://www.youtube.com/watch?v=rqXv-mKqw5Y"
+        },
+        {
+          "id": "u7_3",
+          "badge": "#022",
+          "type": "yt",
+          "title": "Modifiers & Type Alias (long long للـ ECPC)",
+          "url": "https://www.youtube.com/watch?v=ZX2DLrnCR3w"
+        }
+      ]
+    },
+    {
+      "id": "u8",
+      "phase": 1,
+      "label": "يوم 8",
+      "baseDate": "2026-12-30",
+      "pace": "20–30 د • امتحانات",
+      "title": "تحويل الأنواع والعمليات الحسابية + مسائل C و D",
+      "typingGoal": "10 د SpeedCoder C++",
+      "items": [
+        {
+          "id": "u8_1",
+          "badge": "#023",
+          "type": "yt",
+          "title": "Data Types - Type Conversion",
+          "url": "https://www.youtube.com/watch?v=N68m5IxR_zw"
+        },
+        {
+          "id": "u8_2",
+          "badge": "#024",
+          "type": "yt",
+          "title": "Operators - Arithmetic Operators",
+          "url": "https://www.youtube.com/watch?v=AQyni1r43T0"
+        },
+        {
+          "id": "u8_3",
+          "badge": "Problem C",
+          "type": "cf",
+          "title": "C. Simple Calculator",
+          "url": "https://codeforces.com/group/MWSDmqGsZm/contest/219158/problem/C"
+        },
+        {
+          "id": "u8_4",
+          "badge": "Problem D",
+          "type": "cf",
+          "title": "D. Difference",
+          "url": "https://codeforces.com/group/MWSDmqGsZm/contest/219158/problem/D"
+        }
+      ]
+    },
+    {
+      "id": "u9",
+      "phase": 1,
+      "label": "يوم 9",
+      "baseDate": "2026-12-31",
+      "pace": "20–30 د • امتحانات",
+      "title": "Assignment و ++/-- والمقارنة + مسائل E و F",
+      "typingGoal": "10 د SpeedCoder C++",
+      "items": [
+        {
+          "id": "u9_1",
+          "badge": "#025",
+          "type": "yt",
+          "title": "Operators - Assignment Operators",
+          "url": "https://www.youtube.com/watch?v=nCO0KZ67b1Q"
+        },
+        {
+          "id": "u9_2",
+          "badge": "#026",
+          "type": "yt",
+          "title": "Operators - Increment And Decrement",
+          "url": "https://www.youtube.com/watch?v=RWVrMQpvVxU"
+        },
+        {
+          "id": "u9_3",
+          "badge": "#027",
+          "type": "yt",
+          "title": "Operators - Comparison Operators",
+          "url": "https://www.youtube.com/watch?v=xpznDlbgQPM"
+        },
+        {
+          "id": "u9_4",
+          "badge": "Problem E",
+          "type": "cf",
+          "title": "E. Area of a Circle",
+          "url": "https://codeforces.com/group/MWSDmqGsZm/contest/219158/problem/E"
+        },
+        {
+          "id": "u9_5",
+          "badge": "Problem F",
+          "type": "cf",
+          "title": "F. Digits Summation",
+          "url": "https://codeforces.com/group/MWSDmqGsZm/contest/219158/problem/F"
+        }
+      ]
+    },
+    {
+      "id": "u10",
+      "phase": 1,
+      "label": "يوم 10",
+      "baseDate": "2027-01-01",
+      "pace": "20–30 د • امتحانات",
+      "title": "Logical Operators و If Condition + Problem G",
+      "typingGoal": "35 WPM بدون نظر",
+      "items": [
+        {
+          "id": "u10_1",
+          "badge": "#028",
+          "type": "yt",
+          "title": "Operators - Logical Operators",
+          "url": "https://www.youtube.com/watch?v=41v0w8BjJms"
+        },
+        {
+          "id": "u10_2",
+          "badge": "#029",
+          "type": "yt",
+          "title": "Operators - Precedence",
+          "url": "https://www.youtube.com/watch?v=e0Gz1_ceuMU"
+        },
+        {
+          "id": "u10_3",
+          "badge": "#030",
+          "type": "yt",
+          "title": "Control Flow - If Condition Introduction",
+          "url": "https://www.youtube.com/watch?v=QmUR0ZIrXQA"
+        },
+        {
+          "id": "u10_4",
+          "badge": "#031",
+          "type": "yt",
+          "title": "Control Flow - If, Else If, Else",
+          "url": "https://www.youtube.com/watch?v=l67qWVYe-xo"
+        },
+        {
+          "id": "u10_5",
+          "badge": "Problem G",
+          "type": "cf",
+          "title": "G. Summation from 1 to N",
+          "url": "https://codeforces.com/group/MWSDmqGsZm/contest/219158/problem/G"
+        }
+      ]
+    },
+    {
+      "id": "u11",
+      "phase": 1,
+      "label": "أسبوع 3",
+      "baseDate": "2027-01-04",
+      "pace": "20–30 د • امتحانات",
+      "title": "Nested If & Switch + تطبيقات عملية + إنهاء Sheet #1",
+      "typingGoal": "35–40 WPM",
+      "items": [
+        {
+          "id": "u11_1",
+          "badge": "#032",
+          "type": "yt",
+          "title": "Control Flow - Nested If Conditions",
+          "url": "https://www.youtube.com/watch?v=Ps0xSAXmULA"
+        },
+        {
+          "id": "u11_2",
+          "badge": "#035 تطبيق",
+          "type": "solve",
+          "title": "Condition Trainings — بناء 4 تطبيقات عملية على If",
+          "url": "https://www.youtube.com/watch?v=KWRFfCToxiY"
+        },
+        {
+          "id": "u11_3",
+          "badge": "#036",
+          "type": "yt",
+          "title": "Control Flow - Switch Case",
+          "url": "https://www.youtube.com/watch?v=OK1uu-axN0E"
+        },
+        {
+          "id": "u11_4",
+          "badge": "#037 تطبيق",
+          "type": "solve",
+          "title": "Switch Training — بناء 3 تطبيقات عملية على Switch",
+          "url": "https://www.youtube.com/watch?v=w8WnxLZmctg"
+        },
+        {
+          "id": "u11_5",
+          "badge": "فيديو حل",
+          "type": "solve",
+          "title": "حل مسألة P. First digit (ICPC Assiut Sheet #1)",
+          "url": "https://www.youtube.com/watch?v=1c4nnEqeVLY"
+        },
+        {
+          "id": "u11_6",
+          "badge": "Sheet #1",
+          "type": "cf",
+          "title": "استكمال المسائل H → Z + Contest #1 في شيت أسيوط",
+          "url": "https://codeforces.com/group/MWSDmqGsZm/contest/219158"
+        }
+      ]
+    },
+    {
+      "id": "u12",
+      "phase": 1,
+      "label": "أسبوع 4",
+      "baseDate": "2027-01-12",
+      "pace": "20–30 د • نهاية الامتحانات",
+      "title": "حلقات التكرار (For / While) + تطبيقات + Sheet #2",
+      "typingGoal": "40 WPM + رموز ;{}",
+      "items": [
+        {
+          "id": "u12_1",
+          "badge": "#047",
+          "type": "yt",
+          "title": "Loop With For",
+          "url": "https://www.youtube.com/watch?v=_eYTdzypBIY"
+        },
+        {
+          "id": "u12_2",
+          "badge": "#051",
+          "type": "yt",
+          "title": "Loop With While",
+          "url": "https://www.youtube.com/watch?v=pbu11F6X9Yg"
+        },
+        {
+          "id": "u12_3",
+          "badge": "#054 تطبيق",
+          "type": "solve",
+          "title": "Loop Training — بناء 3 تطبيقات عملية على Loops",
+          "url": "https://www.youtube.com/watch?v=q2BVplB0RgI"
+        },
+        {
+          "id": "u12_4",
+          "badge": "فيديو حل",
+          "type": "solve",
+          "title": "حل مسألة A. 1 to N من Assiut Sheet #2",
+          "url": "https://www.youtube.com/watch?v=gBx7QkdgkR4"
+        },
+        {
+          "id": "u12_5",
+          "badge": "Sheet #2",
+          "type": "cf",
+          "title": "حل Sheet #2 (Loops) بالكامل على Codeforces",
+          "url": "https://codeforces.com/group/MWSDmqGsZm/contest/219432"
+        }
+      ]
+    },
+    {
+      "id": "u13",
+      "phase": 2,
+      "label": "أسبوع 5",
+      "baseDate": "2027-01-22",
+      "pace": "2–3 ساعات/يوم 🚀",
+      "title": "Arrays & Strings بالتفصيل + شيت #3 و #4 أسيوط",
+      "typingGoal": "45 WPM (SpeedCoder)",
+      "items": [
+        {
+          "id": "u13_1",
+          "badge": "#038",
+          "type": "yt",
+          "title": "Array - What Is Array ?",
+          "url": "https://www.youtube.com/watch?v=NWP1cTeDFVY"
+        },
+        {
+          "id": "u13_2",
+          "badge": "#039",
+          "type": "yt",
+          "title": "Array - Access Elements & Memory Location",
+          "url": "https://www.youtube.com/watch?v=4DkdiXp5rYw"
+        },
+        {
+          "id": "u13_3",
+          "badge": "#040",
+          "type": "yt",
+          "title": "Array - Add And Update Elements",
+          "url": "https://www.youtube.com/watch?v=4v5hDgUDK9Q"
+        },
+        {
+          "id": "u13_4",
+          "badge": "#045",
+          "type": "yt",
+          "title": "String - What Is A String",
+          "url": "https://www.youtube.com/watch?v=oyYC2dOekeU"
+        },
+        {
+          "id": "u13_5",
+          "badge": "Sheets 3–4",
+          "type": "cf",
+          "title": "حل Sheet #3 (Arrays) و Sheet #4 (Strings)",
+          "url": "https://codeforces.com/group/MWSDmqGsZm/contests"
+        }
+      ]
+    },
+    {
+      "id": "u14",
+      "phase": 2,
+      "label": "أسبوع 6",
+      "baseDate": "2027-01-29",
+      "pace": "2–3 ساعات/يوم",
+      "title": "Functions & Vector + تطبيقات + شيت #5 و #7",
+      "typingGoal": "48 WPM (SpeedCoder)",
+      "items": [
+        {
+          "id": "u14_1",
+          "badge": "#055",
+          "type": "yt",
+          "title": "Function - Introduction",
+          "url": "https://www.youtube.com/watch?v=Gkg8NmfUCjg"
+        },
+        {
+          "id": "u14_2",
+          "badge": "#056",
+          "type": "yt",
+          "title": "Function With Parameter",
+          "url": "https://www.youtube.com/watch?v=MBvixzJw2sQ"
+        },
+        {
+          "id": "u14_3",
+          "badge": "#067",
+          "type": "yt",
+          "title": "Vector - What Is Vector (مدخل الـ STL)",
+          "url": "https://www.youtube.com/watch?v=55MRxgVOkMo"
+        },
+        {
+          "id": "u14_4",
+          "badge": "فيديو حل",
+          "type": "solve",
+          "title": "خطوات حل أي مسألة Codeforces (Tricky Sum + Time Complexity)",
+          "url": "https://www.youtube.com/watch?v=WscWoZKmQH8"
+        },
+        {
+          "id": "u14_5",
+          "badge": "Sheets 5 & 7",
+          "type": "cf",
+          "title": "حل Sheet #5 (Functions) و Sheet #7 (Recursion)",
+          "url": "https://codeforces.com/group/MWSDmqGsZm/contests"
+        }
+      ]
+    },
+    {
+      "id": "u15",
+      "phase": 2,
+      "label": "أسبوع 7",
+      "baseDate": "2027-02-05",
+      "pace": "2–3 ساعات/يوم",
+      "title": "إتقان C++ STL فيديو بفيديو (Adel Nasim)",
+      "typingGoal": "50 WPM (Monkeytype)",
+      "items": [
+        {
+          "id": "u15_1",
+          "badge": "STL #01",
+          "type": "yt",
+          "title": "Adel Nasim: #01 [STL] - Vector Part 1",
+          "url": "https://www.youtube.com/watch?v=AMnultLTdlI"
+        },
+        {
+          "id": "u15_2",
+          "badge": "STL #08",
+          "type": "yt",
+          "title": "Adel Nasim: #08 [STL] - Set",
+          "url": "https://www.youtube.com/watch?v=Yg7dpbXhhlY"
+        },
+        {
+          "id": "u15_3",
+          "badge": "STL #09",
+          "type": "yt",
+          "title": "Adel Nasim: #09 [STL] - Map Part 1",
+          "url": "https://www.youtube.com/watch?v=cQ5psV2P2iU"
+        },
+        {
+          "id": "u15_4",
+          "badge": "STL #13",
+          "type": "yt",
+          "title": "Adel Nasim: #13 [STL] - Stack",
+          "url": "https://www.youtube.com/watch?v=9r7IDtX5KS4"
+        },
+        {
+          "id": "u15_5",
+          "badge": "STL #15",
+          "type": "yt",
+          "title": "Adel Nasim: #15 [STL] - Priority Queue",
+          "url": "https://www.youtube.com/watch?v=0zr0JqSw7ic"
+        }
+      ]
+    },
+    {
+      "id": "u16",
+      "phase": 2,
+      "label": "أسبوع 8–9",
+      "baseDate": "2027-02-14",
+      "pace": "2–3 ساعات/يوم",
+      "title": "Prefix Sum, Two Pointers & Binary Search + Upsolving",
+      "typingGoal": "55 WPM + دقة 96%",
+      "items": [
+        {
+          "id": "u16_1",
+          "badge": "فيديو حل",
+          "type": "solve",
+          "title": "Binary Search Sheet Upsolving (ICPC Helwan Level 2)",
+          "url": "https://www.youtube.com/watch?v=FuW-TAC_wHU"
+        },
+        {
+          "id": "u16_2",
+          "badge": "CF EDU",
+          "type": "cf",
+          "title": "ITMO Academy: Binary Search + Two Pointers",
+          "url": "https://codeforces.com/edu/courses"
+        },
+        {
+          "id": "u16_3",
+          "badge": "Sheets 8–10",
+          "type": "cf",
+          "title": "إنهاء شيتات أسيوط المتبقية (Mixed Problems)",
+          "url": "https://codeforces.com/group/MWSDmqGsZm/contests"
+        }
+      ]
+    },
+    {
+      "id": "u17",
+      "phase": 3,
+      "label": "أسبوع 10–11",
+      "baseDate": "2027-03-01",
+      "pace": "2–3 ساعات/يوم",
+      "title": "Number Theory & Math للمسابقات (GCD, Sieve, Fast Power)",
+      "typingGoal": "58 WPM",
+      "items": [
+        {
+          "id": "u17_1",
+          "badge": "CP-Algo",
+          "type": "guide",
+          "title": "Sieve of Eratosthenes, Modular Arithmetic & Binary Exp",
+          "url": "https://cp-algorithms.com/"
+        },
+        {
+          "id": "u17_2",
+          "badge": "CSES Math",
+          "type": "cf",
+          "title": "حل Sheet #6 (Math) + مسائل CSES Mathematics",
+          "url": "https://cses.fi/problemset/"
+        }
+      ]
+    },
+    {
+      "id": "u18",
+      "phase": 3,
+      "label": "أسبوع 12–13",
+      "baseDate": "2027-03-16",
+      "pace": "2–3 ساعات/يوم",
+      "title": "Greedy Algorithms, Sorting & Bitmasks",
+      "typingGoal": "60 WPM (دقة 97%)",
+      "items": [
+        {
+          "id": "u18_1",
+          "badge": "CSES",
+          "type": "cf",
+          "title": "حل CSES Introductory + Sorting and Searching",
+          "url": "https://cses.fi/problemset/"
+        },
+        {
+          "id": "u18_2",
+          "badge": "فيديو شرح",
+          "type": "yt",
+          "title": "قناة د. مصطفى سعد (Arabic Competitive Programming)",
+          "url": "https://www.youtube.com/c/ArabicCompetitiveProgramming"
+        }
+      ]
+    },
+    {
+      "id": "u19",
+      "phase": 3,
+      "label": "أسبوع 14–15",
+      "baseDate": "2027-04-01",
+      "pace": "مسابقتين/أسبوع ⚡",
+      "title": "مسابقات Codeforces Div.4 و Div.3 + Upsolving إجباري",
+      "typingGoal": "62 WPM (سرعة قراءة+كود)",
+      "items": [
+        {
+          "id": "u19_1",
+          "badge": "Speed Drill",
+          "type": "cf",
+          "title": "حل 6 مسابقات Div.4/Div.3 (Virtual) + Upsolve لأول مسألة فاتتك",
+          "url": "https://codeforces.com/gyms"
+        },
+        {
+          "id": "u19_2",
+          "badge": "Template",
+          "type": "guide",
+          "title": "تجهيز قالب C++ سريع في VS Code بـ Snippets جاهزة",
+          "url": "https://usaco.guide/general/resources-cp"
+        }
+      ]
+    },
+    {
+      "id": "u20",
+      "phase": 4,
+      "label": "أسبوع 16–17",
+      "baseDate": "2027-04-16",
+      "pace": "2.5–3 ساعات/يوم",
+      "title": "Graphs & Trees: DFS, BFS & Dijkstra (فيديو بفيديو)",
+      "typingGoal": "65 WPM",
+      "items": [
+        {
+          "id": "u20_1",
+          "badge": "فيديو DFS",
+          "type": "yt",
+          "title": "د. مصطفى سعد: Graph Theory - DFS (شرح + مسائل)",
+          "url": "https://www.youtube.com/watch?v=9DP0X2xlPCo"
+        },
+        {
+          "id": "u20_2",
+          "badge": "فيديو BFS",
+          "type": "yt",
+          "title": "د. مصطفى سعد: Graph Theory - BFS (Shortest Path)",
+          "url": "https://www.youtube.com/watch?v=COB1GHq0YwY"
+        },
+        {
+          "id": "u20_3",
+          "badge": "Dijkstra",
+          "type": "yt",
+          "title": "د. مصطفى سعد: Graph Theory - Dijkstra Algorithm",
+          "url": "https://www.youtube.com/watch?v=6GzxGabB5MI"
+        },
+        {
+          "id": "u20_4",
+          "badge": "CSES Graphs",
+          "type": "cf",
+          "title": "تطبيق عملي: حل CSES Graph Algorithms (Rooms, Labyrinth)",
+          "url": "https://cses.fi/problemset/"
+        }
+      ]
+    },
+    {
+      "id": "u21",
+      "phase": 4,
+      "label": "أسبوع 18–19",
+      "baseDate": "2027-05-01",
+      "pace": "2.5–3 ساعات/يوم",
+      "title": "Dynamic Programming الكلاسيكي (Knapsack, Grid DP, LIS)",
+      "typingGoal": "68 WPM",
+      "items": [
+        {
+          "id": "u21_1",
+          "badge": "فيديو DP",
+          "type": "yt",
+          "title": "د. مصطفى سعد: Dynamic Programming - Building Output",
+          "url": "https://www.youtube.com/watch?v=s3IGwpJwCTA"
+        },
+        {
+          "id": "u21_2",
+          "badge": "CSES DP",
+          "type": "cf",
+          "title": "حل أول 12 مسألة DP في CSES (Dice, Coins, Grid Paths, Book Shop)",
+          "url": "https://cses.fi/problemset/"
+        },
+        {
+          "id": "u21_3",
+          "badge": "USACO DP",
+          "type": "guide",
+          "title": "بناء فهم Memoization vs Iterative DP من USACO Guide",
+          "url": "https://usaco.guide/"
+        }
+      ]
+    },
+    {
+      "id": "u22",
+      "phase": 4,
+      "label": "أسبوع 20–21",
+      "baseDate": "2027-05-16",
+      "pace": "3 ساعات/يوم 🔥",
+      "title": "DSU & Segment Tree + رفع التقييم (1200–1450+ Specialist)",
+      "typingGoal": "70+ WPM ✅",
+      "items": [
+        {
+          "id": "u22_1",
+          "badge": "CF EDU",
+          "type": "cf",
+          "title": "ITMO Academy: Disjoint Sets Union (DSU) & Segment Tree",
+          "url": "https://codeforces.com/edu/courses"
+        },
+        {
+          "id": "u22_2",
+          "badge": "CSES Range",
+          "type": "cf",
+          "title": "حل CSES Range Queries (Static & Dynamic Sum/Min)",
+          "url": "https://cses.fi/problemset/"
+        }
+      ]
+    },
+    {
+      "id": "u23",
+      "phase": 5,
+      "label": "أسبوع 22–23",
+      "baseDate": "2027-06-01",
+      "pace": "محاكاة 5 ساعات 🏆",
+      "title": "حل مسابقات ECPC / ACPC السنوات السابقة (مع فريقك)",
+      "typingGoal": "70+ WPM تحت ضغط الوقت",
+      "items": [
+        {
+          "id": "u23_1",
+          "badge": "ECPC Gym",
+          "type": "cf",
+          "title": "محاكاة 5 ساعات: مسابقة ECPC 2016 على Codeforces Gym",
+          "url": "https://codeforces.com/gym/101147"
+        },
+        {
+          "id": "u23_2",
+          "badge": "ECPC Archive",
+          "type": "cf",
+          "title": "تصفح وحل أحدث مسابقات ECPC / ACPC السابقة (2022–2026) في Gym",
+          "url": "https://codeforces.com/gyms"
+        }
+      ]
+    },
+    {
+      "id": "u24",
+      "phase": 5,
+      "label": "أسبوع 24–25",
+      "baseDate": "2027-06-16",
+      "pace": "تقفيل قبل المسابقة بشهر",
+      "title": "تدريب Speed-Solving + تجهيز كتاب الفريق (Team Notebook)",
+      "typingGoal": "A/B/C في أول 30 دقيقة",
+      "items": [
+        {
+          "id": "u24_1",
+          "badge": "Speed Drill",
+          "type": "cf",
+          "title": "3 جلسات Speed-Solving: حل أسهل 3 مسائل في ECPC Gym بأقل Penalty",
+          "url": "https://codeforces.com/gyms"
+        },
+        {
+          "id": "u24_2",
+          "badge": "Notebook",
+          "type": "guide",
+          "title": "تجميع وطباعة Team Reference Notebook (25 صفحة كود مجرب)",
+          "url": "https://cp-algorithms.com/"
+        }
+      ]
+    }
+  ]
+}
